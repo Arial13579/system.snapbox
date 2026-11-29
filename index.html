@@ -7,7 +7,7 @@
 <meta name="description" content="מערכת הצעות מחיר וחוזים לספקי אירועים: המחיר מחושב אוטומטית, קישור ללקוח בוואטסאפ, חתימה דיגיטלית, PDF חתום ולוח בקרה. במבצע ההשקה — תשלום חד-פעמי, לכל החיים.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://system.snapbox.co.il/">
-<meta name="theme-color" content="#071312">
+<meta name="theme-color" content="#F6F3EC">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
 <meta property="og:site_name" content="Snap Box">
@@ -37,32 +37,34 @@
 <meta property="og:image:alt" content="Snap Box · מערכת הצעות מחיר וחוזים דיגיטליים לספקי אירועים">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://system.snapbox.co.il/og.jpg?v=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%AA%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231A1814'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%AA%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Secular+One&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;600;700&display=swap">
 <style>
 /* Layout: a single RTL column; each section pairs copy with a hand-built "screen" mockup of the real system. */
 :root{
-  --bg:#071312; --surface:#0d1f1d; --surface-2:#12302c; --line:#1f4540;
-  --fg:#e8f3f1; --muted:#93b3ae; --accent:#2dd4bf; --accent-strong:#5eead4; --accent-ink:#04211d;
-  --gold:#fbbf24; --paper:#ffffff; --paper-ink:#1b2b29; --paper-muted:#4f6461; --paper-line:#e1ebe9; --bad:#fca5a5;
-  --f-display:'Secular One','Assistant',system-ui,sans-serif;
-  --f-body:'Assistant','Segoe UI',system-ui,sans-serif;
-  --f-num:'IBM Plex Mono',ui-monospace,Menlo,monospace;
-  color-scheme:dark;
+  /* נייר חם + דיו + ירוק כהה אחד. בלי ניאון ובלי זוהר */
+  --bg:#F6F3EC; --surface:#FFFFFF; --surface-2:#EFEAE0; --line:#DCD4C6;
+  --fg:#1A1814; --muted:#5B5449; --accent:#0E5A4F; --accent-strong:#0A463D; --accent-ink:#FFFFFF;
+  --gold:#8A5A0F; --mark:#F7DC7A; --paper:#ffffff; --paper-ink:#1A1814; --paper-muted:#5B5449; --paper-line:#E7E1D6; --bad:#B42318;
+  --f-display:'Rubik','Heebo',system-ui,sans-serif;
+  --f-body:'Heebo','Segoe UI',system-ui,sans-serif;
+  --f-num:'Heebo','Segoe UI',system-ui,sans-serif;
+  --r:10px; --r-lg:14px;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
-  --bg:#f3f8f7; --surface:#ffffff; --surface-2:#e3f2ef; --line:#cfe2de;
-  --fg:#0f2321; --muted:#4f6b67; --accent:#0f766e; --accent-strong:#0b5f58; --accent-ink:#ffffff;
-  --gold:#8a5a0f; --paper:#ffffff; --paper-ink:#1b2b29; --paper-muted:#4f6461; --paper-line:#e1ebe9; --bad:#b91c1c;
-  color-scheme:light;
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151412; --surface:#1D1B18; --surface-2:#25221E; --line:#38332C;
+  --fg:#F2EDE3; --muted:#ABA293; --accent:#7CCBB2; --accent-strong:#A6DDCB; --accent-ink:#0E1A16;
+  --gold:#E9C46A; --mark:#5C4A12; --bad:#F4A39A;
+  color-scheme:dark;
 }}
-:root[data-theme="light"]{
-  --bg:#f3f8f7; --surface:#ffffff; --surface-2:#e3f2ef; --line:#cfe2de;
-  --fg:#0f2321; --muted:#4f6b67; --accent:#0f766e; --accent-strong:#0b5f58; --accent-ink:#ffffff;
-  --gold:#8a5a0f; --paper:#ffffff; --paper-ink:#1b2b29; --paper-muted:#4f6461; --paper-line:#e1ebe9; --bad:#b91c1c;
-  color-scheme:light;
+:root[data-theme="dark"]{
+  --bg:#151412; --surface:#1D1B18; --surface-2:#25221E; --line:#38332C;
+  --fg:#F2EDE3; --muted:#ABA293; --accent:#7CCBB2; --accent-strong:#A6DDCB; --accent-ink:#0E1A16;
+  --gold:#E9C46A; --mark:#5C4A12; --bad:#F4A39A;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:17px;line-height:1.65;direction:rtl;margin:0}
@@ -350,6 +352,88 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .chat .bubble:nth-of-type(3){animation-delay:.5s}
   @keyframes pop{from{transform:translateY(6px)}to{transform:none}}
 }
+/* ===== שכבת עיצוב 2026-11-29: Rubik + Heebo, נייר ודיו, פינות קטנות, בלי זוהר. להחזרה: למחוק את הבלוק ואת הגופנים בראש ===== */
+body{font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:700;letter-spacing:-.015em}
+h1{font-size:clamp(2.1rem,5vw,3.5rem);line-height:1.1}
+h2{font-size:clamp(1.6rem,3.2vw,2.3rem);line-height:1.15}
+h3{font-weight:600;font-size:1.15rem}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.eyebrow{font-family:var(--f-body);font-weight:700;font-size:.9rem;letter-spacing:0;color:var(--muted);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--accent);flex:none}
+.hero h1 em{color:inherit;background:linear-gradient(transparent 62%,var(--mark) 62%,var(--mark) 92%,transparent 92%);padding-inline:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.top{background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:none}
+.brand{font-family:var(--f-display);font-weight:700;font-size:1.15rem}
+.brand-mark{border-radius:8px;background:var(--fg);color:var(--bg);font-family:var(--f-body);font-weight:800}
+.vendor-login{border-radius:8px;border-width:1px}
+.btn{border-radius:8px;font-weight:700;padding:12px 20px;border-color:var(--fg)}
+.btn.big{padding:14px 22px}
+.btn.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.btn.wa{background:#17733E;border-color:#17733E;color:#fff}
+.btn:hover{transform:none;filter:brightness(.95)}
+.trial-btn{border-color:var(--accent);color:var(--accent)}
+.hero{padding-block:72px 48px}
+.hero-offer{border-radius:8px;border-color:var(--line);background:var(--surface);padding:6px 14px 6px 6px}
+.hero-offer .tag,.badge{background:var(--fg);color:var(--bg);border-radius:6px;font-weight:700}
+.hero-offer .num{font-size:1.2rem}
+.proof{gap:0;border-top:1px solid var(--line);padding-top:16px}
+.proof>div{padding-inline:0 22px;margin-inline-end:22px;border-inline-end:1px solid var(--line)}
+.proof>div:last-child{border:0;margin:0;padding:0}
+.proof b{font-family:var(--f-display);font-weight:700;font-size:1.45rem}
+.chat{border-radius:var(--r-lg);box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(26,24,20,.35);background:var(--surface-2)}
+.bubble{background:var(--surface);border-radius:12px 12px 3px 12px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.bubble.them{background:#DCF3E4;color:#1A1814;border-radius:12px 12px 12px 3px}
+.bubble.them .time{color:#1A1814}
+.avatar{background:var(--fg);color:var(--bg);font-size:.85rem}
+.link-card{border:1px solid var(--paper-line);border-radius:8px}
+.link-card .band{background:#1A1814;font-family:var(--f-display);font-weight:600}
+section{padding-block:84px}
+.sec-head{margin-bottom:44px}
+/* שלבים: קו עליון ומספר פשוט, בלי עיגולים */
+.flow{gap:0 28px}
+.flow li{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:18px 0 26px}
+.flow li::before{content:counter(s,decimal-leading-zero);width:auto;height:auto;background:none;border-radius:0;display:block;font-family:var(--f-display);font-weight:600;font-size:.95rem;color:var(--accent)}
+.flow .who{color:var(--muted);letter-spacing:0;font-weight:600;font-size:.85rem}
+.device{border-radius:14px;border:6px solid #1A1814;box-shadow:0 18px 40px -30px rgba(0,0,0,.55)}
+.dev-bar,.dev-btn,.link-card .band{background:#1A1814}
+.dev-btn.wa{background:#17733E}
+.q-hero{background:#1A1814}.q-hero small{color:#F7DC7A;letter-spacing:0}
+.auto{color:#0E5A4F;background:#E3F1EC}
+.calc{border-color:#B9D8CE;background:#F3F8F6}.calc .tot{border-color:#B9D8CE}
+.q-money div{background:#F3F1EC}
+.check i{background:#0E5A4F;border-radius:3px}
+.dash{background:#1A1814}.kpi,.chart-box,.tbl div{background:#26231F}.kpi small,.chart-box small{color:#B5AC9C}
+.st.ok{background:#1F3D35;color:#9FD9C5}.st.wait{background:#4A3A10;color:#F7DC7A}
+.features svg,.plan li svg,.c-card svg,.support-line>svg{color:var(--accent)}
+.why-band{background:var(--surface-2)}
+.gain{border-top:2px solid var(--fg)}
+.role-tab{border-radius:8px}
+.role-tab[aria-selected="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.role-tab[aria-selected="true"] svg{color:var(--bg)}
+.role-panel,.calc-box,.calm,.lead-form{border-radius:var(--r-lg)}
+.role-cols h4{letter-spacing:0;color:var(--fg)}
+.chip{border-radius:6px}
+.big{font-family:var(--f-display);font-weight:700;color:var(--fg)}
+.plan{border-radius:var(--r-lg);padding:32px}
+.plan.launch{border:2px solid var(--fg)}
+.badge{top:-13px;padding:4px 12px}
+.price .amt{font-family:var(--f-display);font-weight:700;font-size:3rem}
+.price s{font-family:var(--f-body)}
+.seats i{height:6px;border-radius:2px;background:var(--fg)}
+.trial-strip{border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:var(--r);background:var(--surface)}
+.trial-strip .ts-ic{display:none}
+.support-line{border:1px solid var(--line);border-radius:var(--r)}
+.support-price .num{font-family:var(--f-display);color:var(--fg)}
+.c-card{border-radius:var(--r)}
+.c-card .val{font-family:var(--f-body);font-weight:600}
+.lead-form input,.lead-form select{border-radius:8px;border-color:var(--line);background:var(--bg)}
+.lead-form input:focus,.lead-form select:focus{border-color:var(--fg);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.toast{border-radius:var(--r);border-color:var(--line)}
+.mbar{box-shadow:none}
+.skip{border-radius:8px}
+.plan.launch.soldout .price{opacity:.8}
+@media (max-width:540px){.proof{display:grid;grid-template-columns:repeat(3,1fr)}.proof>div{padding-inline:0 10px;margin-inline-end:10px;font-size:.85rem}.proof b{font-size:1.2rem}}
+
 </style>
 </head>
 <body>
@@ -400,7 +484,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
         <a class="hero-offer" href="#pricing" id="hero-offer"><span class="tag" id="hero-tag">מבצע השקה</span><span class="txt"><b class="num" id="hero-price">₪1,499</b> <span id="hero-left">· פעם אחת, לכל החיים* · ל-5 העסקים הראשונים</span></span></a>
         <div class="cta-row">
           <a class="btn wa big" href="https://wa.me/972512440252?text=%D7%94%D7%99%D7%99%21%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A7%D7%91%D7%9C%20%D7%94%D7%A6%D7%A2%D7%AA%20%D7%9E%D7%97%D7%99%D7%A8%20%D7%9C%D7%93%D7%95%D7%92%D7%9E%D7%94%20%D7%9B%D7%9E%D7%95%20%D7%A9%D7%94%D7%9C%D7%A7%D7%95%D7%97%D7%95%D7%AA%20%D7%A9%D7%9C%D7%99%20%D7%99%D7%A7%D7%91%D7%9C%D7%95%20%F0%9F%99%82%20%D7%94%D7%AA%D7%97%D7%95%D7%9D%20%D7%A9%D7%9C%D7%99%3A%20" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#i-wa"/></svg>שלחו לי הצעה לדוגמה בוואטסאפ</a>
-          <a class="btn trial-btn" href="vendors/trial.html" data-trial>🎁 3 ימים בחינם</a>
+          <a class="btn trial-btn" href="vendors/trial.html" data-trial>3 ימים בחינם</a>
           <a class="btn" id="demo-link" data-demo href="https://arial13579.github.io/hatzaa/demo/?demo=1" target="_blank" rel="noopener">לנסות לחתום בעצמי ←</a>
         </div>
         <p class="micro"><b>ניסיון 3 ימים בחינם:</b> בלי תשלום ובלי כרטיס אשראי · במבצע ההשקה: תשלום חד-פעמי, לכל החיים* · <a href="#lead">או השאירו טלפון ונחזור אליכם</a></p>
@@ -429,7 +513,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <section id="built">
     <div class="wrap">
       <div class="sec-head">
-        <span class="eyebrow">חלק 1 · מה בנינו</span>
+        <span class="eyebrow">איך זה עובד</span>
         <h2>ככה המערכת עובדת, מהצד שלך ומהצד של הלקוח</h2>
         <p class="lead">המערכת נבנתה עבור Snap Box, עמדת צילום לאירועים. אלה השלבים, לפי הסדר שבו הם קורים בפועל:</p>
       </div>
@@ -542,7 +626,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <section id="why" class="why-band">
     <div class="wrap">
       <div class="sec-head">
-        <span class="eyebrow">חלק 2 · למה זה שווה לך</span>
+        <span class="eyebrow">למה זה שווה לך</span>
         <h2>פחות זמן על ניירת, יותר אירועים סגורים</h2>
         <p class="lead">לא משנה מה התפקיד שלך באירוע. בכל עסק אירועים יש את אותו תהליך: לקוח שואל, את/ה מחשב/ת מחיר, שולח/ת הצעה, מחכה לאישור ורודף/ת אחרי חוזה ומקדמה. המערכת מקצרת את כל זה.</p>
       </div>
@@ -774,7 +858,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       document.getElementById('launch-card').classList.add('soldout');
       document.getElementById('launch-badge').textContent = 'נגמר המבצע';
       const left = document.getElementById('launch-left');
-      left.className = 'soldout-note'; left.removeAttribute('style'); left.textContent = 'נגמר המבצע · הפתעות בהמשך 🎁';
+      left.className = 'soldout-note'; left.removeAttribute('style'); left.textContent = 'נגמר המבצע · הפתעות בהמשך';
       const btn = document.getElementById('launch-btn');
       btn.textContent = 'דברו איתנו בוואטסאפ';
       btn.href = 'https://wa.me/972512440252?text=' + encodeURIComponent('היי! אשמח לשמוע על מחולל הצעות המחיר 🙂');
