@@ -115,6 +115,15 @@ service cloud.firestore {
       return !('shortId' in resource.data)
         || request.resource.data.get('signedQ', '') == get(/databases/$(database)/documents/shortLinks/$(resource.data.shortId)).data.q;
     }
+    // מעקב צפיות: מי שפתח את הקישור (בלי התחברות) מוסיף 1 למונה ומעדכן "נפתחה לאחרונה" לזמן השרת — ורק את זה.
+    // לא יותר מפעם ב-20 שניות לכל הצעה (כדי שאי אפשר לנפח את המונה).
+    function isClientViewing() {
+      let d = request.resource.data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['views', 'lastViewedAt'])
+        && d.views == resource.data.get('views', 0) + 1
+        && d.lastViewedAt == request.time
+        && (resource.data.get('lastViewedAt', null) == null || request.time > resource.data.lastViewedAt + duration.value(20, 's'));
+    }
     function strMax(d, f, n) { return !(f in d) || (d[f] is string && d[f].size() <= n); }
     function listMax(d, f, n) { return !(f in d) || (d[f] is list && d[f].size() <= n); }
     // הצעה חדשה של ספק: רק השדות שהמחולל כותב, בגדלים סבירים (בלי שדות חתימה, בלי קבצים)
@@ -131,9 +140,37 @@ service cloud.firestore {
         && (!('pkg' in d) || (d.pkg is map && strMax(d.pkg, 'label', 120) && strMax(d.pkg, 'lead', 200) && listMax(d.pkg, 'items', 20)))
         && (!('payment' in d) || (d.payment is map && strMax(d.payment, 'due', 80) && listMax(d.payment, 'methods', 10)));
     }
+    // "פרטי אירוע": הספק מעדכן לשימוש שלו (לוח בקרה, יומן) — בשדה נפרד ev, בלי לגעת בהצעה ובהסכם החתום
+    function validEv(e) {
+      return e is map
+        && e.keys().hasOnly(['clientPhone', 'date', 'startTime', 'endTime', 'location', 'guests', 'note',
+                             'eventType', 'pkg', 'price', 'deposit', 'notes', 'paid', 'depositPaid', 'inCal', 'at'])
+        && strMax(e, 'clientPhone', 40) && strMax(e, 'date', 20) && strMax(e, 'startTime', 10) && strMax(e, 'endTime', 10)
+        && strMax(e, 'location', 300) && strMax(e, 'guests', 10) && strMax(e, 'note', 1000)
+        && strMax(e, 'eventType', 120) && strMax(e, 'pkg', 200) && strMax(e, 'notes', 2000)
+        && (!('price' in e) || (e.price is number && e.price >= 0 && e.price <= 10000000))
+        && (!('deposit' in e) || (e.deposit is number && e.deposit >= 0 && e.deposit <= 10000000))
+        && (!('paid' in e) || e.paid is bool) && (!('depositPaid' in e) || e.depositPaid is bool) && (!('inCal' in e) || e.inCal is bool)
+        && (!('at' in e) || e.at == request.time);
+    }
+    function isVendorEditingEvent(t) {
+      return isVendorOf(t) && tenantDoc(t).data.get('limited', false) != true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ev'])
+        && (!('ev' in request.resource.data) || validEv(request.resource.data.ev));
+    }
+    // הקובץ: pdfBin (בינארי, Bytes — רבע פחות מקום) או pdfData (טקסט base64, קבצים ישנים). אחד מהם בלבד.
     function validPdf() {
-      return request.resource.data.keys().hasOnly(['pdfData', 'at'])
-        && request.resource.data.pdfData is string && request.resource.data.pdfData.size() < 1000000;
+      let d = request.resource.data;
+      return d.keys().hasOnly(['pdfData', 'pdfBin', 'at'])
+        && (('pdfBin' in d && !('pdfData' in d) && d.pdfBin is bytes && d.pdfBin.size() < 1000000)
+            || ('pdfData' in d && !('pdfBin' in d) && d.pdfData is string && d.pdfData.size() < 1000000));
+    }
+    // ספק "מוחק" הסכם חתום = מסתיר אותו מהרשימה שלו. ההסכם והקובץ נשמרים (רק הבעלים מוחק לצמיתות / משחזר)
+    function isVendorHidingSigned(t) {
+      return canCreateFor(t) && resource.data.status == 'signed' && resource.data.get('hidden', false) != true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'hiddenAt', 'hiddenBy'])
+        && request.resource.data.hidden == true && request.resource.data.hiddenAt == request.time
+        && request.resource.data.hiddenBy == request.auth.token.email;
     }
     // לקוח מצרף PDF: פעם אחת בלבד, אחרי החתימה
     function isClientAttachingPdf() {
@@ -153,6 +190,7 @@ service cloud.firestore {
       match /quotes/{q} {
         allow read: if isOwner() || isVendorOf(t);
         // הסכם חתום נשמר כמו שהוא: הספק לא מוחק אותו ולא משנה אותו (רק הבעלים). ספק מוגבל — צפייה בלבד.
+        // הספק מוחק רק הצעה שלא נחתמה. הסכם חתום — הספק רק מסתיר (isVendorHidingSigned), הבעלים מוחק (2026-11-16)
         allow delete: if isOwner() || (canCreateFor(t) && resource.data.status != 'signed');
         allow create: if isOwner() || (canCreateFor(t) && q.matches('^[A-Za-z0-9_-]{1,40}$') && validVendorQuote());
         // הספק: בהצעה שעוד לא נחתמה — רק לשמור את מזהה הקישור הקצר. בהצעה חתומה בלי קובץ — לצרף PDF (פעם אחת).
@@ -164,6 +202,13 @@ service cloud.firestore {
                 && resource.data.get('hasPdf', false) != true && !('pdfData' in resource.data)
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pdfData', 'hasPdf'])
                 && (!('pdfData' in request.resource.data) || (request.resource.data.pdfData is string && request.resource.data.pdfData.size() < 1000000)))
+          || isVendorEditingEvent(t)
+          || isVendorHidingSigned(t)
+          // הספק מעלה את קובץ ה-PDF של הצעה חתומה בלבד: רק סימון hasPdf במסמך
+          || (isVendorOf(t) && tenantDoc(t).data.get('limited', false) != true && resource.data.status == 'signed'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasPdf', 'pdfData'])
+                && request.resource.data.get('hasPdf', false) == true && !('pdfData' in request.resource.data))
+          || isClientViewing()
           || (isClientSigning() && signedMatchesLink()) || isClientAttachingPdf()
           || (isClientMarkingPdf() && exists(/databases/$(database)/documents/tenants/$(t)/quotes/$(q)/pdf/file));
       }
@@ -250,8 +295,13 @@ service cloud.firestore {
         && (isOwner()
             || (quoteDoc(t, q).status == 'signed' && (canCreateFor(t)
                 || (quoteDoc(t, q).get('signedAt', null) is timestamp && request.time < quoteDoc(t, q).signedAt + duration.value(30, 'm')))));
+      // הספק מעלה קובץ פעם אחת (כשאין עדיין), ורק להצעה חתומה — כך הוא לא "תופס" את המקום של ה-PDF שהלקוח חותם. החלפה — רק הבעלים
+      allow create: if f == 'file' && validPdf() && isVendorOf(t) && tenantDoc(t).data.get('limited', false) != true
+        && exists(/databases/$(database)/documents/tenants/$(t)/quotes/$(q)) && quoteDoc(t, q).status == 'signed';
       allow update: if f == 'file' && validPdf() && isOwner();
-      allow delete: if isOwner();
+      // הספק מוחק את הקובץ רק אחרי שמחק את ההצעה עצמה (כדי שאי אפשר "להחליף" דרך מחיקה והעלאה מחדש)
+      allow delete: if isOwner() || (isVendorOf(t) && tenantDoc(t).data.get('limited', false) != true
+        && !exists(/databases/$(database)/documents/tenants/$(t)/quotes/$(q)));
     }
     // ---- PDF חתום של הצעה לספק ----
     match /platformQuotes/{q}/pdf/{f} {
@@ -259,6 +309,16 @@ service cloud.firestore {
       allow create: if f == 'file' && validPdf()
         && (isOwner() || (get(/databases/$(database)/documents/platformQuotes/$(q)).data.status == 'signed'
             && request.time < get(/databases/$(database)/documents/platformQuotes/$(q)).data.signedAt + duration.value(30, 'm')));
+    }
+
+    // ---- הכנסות והוצאות של Snap Box (לוח הניהול): רק הבעלים ----
+    match /ownerBooks/{id} {
+      allow read, delete: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['type', 'date', 'amount', 'label', 'category', 'createdAt'])
+        && request.resource.data.type in ['in', 'out']
+        && request.resource.data.amount is number && request.resource.data.amount >= 0 && request.resource.data.amount <= 10000000
+        && strMax(request.resource.data, 'label', 120) && strMax(request.resource.data, 'category', 40) && strMax(request.resource.data, 'date', 10);
     }
 
     // ---- הערות פנימיות של הבעלים על ספק: רק הבעלים (הספק לא רואה) ----
@@ -365,7 +425,7 @@ service cloud.firestore {
     // ---- הצעות מחיר של הבעלים לספקים (מכירת המערכת) ----
     match /platformQuotes/{q} {
       allow read, create, delete: if isOwner();
-      allow update: if isOwner() || (isClientSigning() && signedMatchesLink()) || isClientAttachingPdf()
+      allow update: if isOwner() || (isClientSigning() && signedMatchesLink()) || isClientAttachingPdf() || isClientViewing()
         || (isClientMarkingPdf() && exists(/databases/$(database)/documents/platformQuotes/$(q)/pdf/file));
     }
 

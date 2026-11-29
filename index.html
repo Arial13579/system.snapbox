@@ -37,34 +37,32 @@
 <meta property="og:image:alt" content="Snap Box · מערכת הצעות מחיר וחוזים דיגיטליים לספקי אירועים">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://system.snapbox.co.il/og.jpg?v=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231A1814'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%AA%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9488'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%AA%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@500;600;700&display=swap">
 <style>
 /* Layout: a single RTL column; each section pairs copy with a hand-built "screen" mockup of the real system. */
 :root{
-  /* נייר חם + דיו + ירוק כהה אחד. בלי ניאון ובלי זוהר */
-  --bg:#F6F3EC; --surface:#FFFFFF; --surface-2:#EFEAE0; --line:#DCD4C6;
-  --fg:#1A1814; --muted:#5B5449; --accent:#0E5A4F; --accent-strong:#0A463D; --accent-ink:#FFFFFF;
-  --gold:#8A5A0F; --mark:#F7DC7A; --paper:#ffffff; --paper-ink:#1A1814; --paper-muted:#5B5449; --paper-line:#E7E1D6; --bad:#B42318;
-  --f-display:'Rubik','Heebo',system-ui,sans-serif;
-  --f-body:'Heebo','Segoe UI',system-ui,sans-serif;
-  --f-num:'Heebo','Segoe UI',system-ui,sans-serif;
-  --r:10px; --r-lg:14px;
-  color-scheme:light;
+  --bg:#071312; --surface:#0d1f1d; --surface-2:#12302c; --line:#1f4540;
+  --fg:#e8f3f1; --muted:#93b3ae; --accent:#2dd4bf; --accent-strong:#5eead4; --accent-ink:#04211d;
+  --gold:#fbbf24; --paper:#ffffff; --paper-ink:#1b2b29; --paper-muted:#4f6461; --paper-line:#e1ebe9; --bad:#fca5a5;
+  --f-display:'Frank Ruhl Libre','IBM Plex Sans Hebrew',Georgia,serif;
+  --f-body:'IBM Plex Sans Hebrew','Segoe UI',system-ui,sans-serif;
+  --f-num:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#151412; --surface:#1D1B18; --surface-2:#25221E; --line:#38332C;
-  --fg:#F2EDE3; --muted:#ABA293; --accent:#7CCBB2; --accent-strong:#A6DDCB; --accent-ink:#0E1A16;
-  --gold:#E9C46A; --mark:#5C4A12; --bad:#F4A39A;
-  color-scheme:dark;
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f3f8f7; --surface:#ffffff; --surface-2:#e3f2ef; --line:#cfe2de;
+  --fg:#0f2321; --muted:#4f6b67; --accent:#0f766e; --accent-strong:#0b5f58; --accent-ink:#ffffff;
+  --gold:#8a5a0f; --paper:#ffffff; --paper-ink:#1b2b29; --paper-muted:#4f6461; --paper-line:#e1ebe9; --bad:#b91c1c;
+  color-scheme:light;
 }}
-:root[data-theme="dark"]{
-  --bg:#151412; --surface:#1D1B18; --surface-2:#25221E; --line:#38332C;
-  --fg:#F2EDE3; --muted:#ABA293; --accent:#7CCBB2; --accent-strong:#A6DDCB; --accent-ink:#0E1A16;
-  --gold:#E9C46A; --mark:#5C4A12; --bad:#F4A39A;
-  color-scheme:dark;
+:root[data-theme="light"]{
+  --bg:#f3f8f7; --surface:#ffffff; --surface-2:#e3f2ef; --line:#cfe2de;
+  --fg:#0f2321; --muted:#4f6b67; --accent:#0f766e; --accent-strong:#0b5f58; --accent-ink:#ffffff;
+  --gold:#8a5a0f; --paper:#ffffff; --paper-ink:#1b2b29; --paper-muted:#4f6461; --paper-line:#e1ebe9; --bad:#b91c1c;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:17px;line-height:1.65;direction:rtl;margin:0}
@@ -352,6 +350,114 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .chat .bubble:nth-of-type(3){animation-delay:.5s}
   @keyframes pop{from{transform:translateY(6px)}to{transform:none}}
 }
+
+/* ===== שכבת עיצוב 2026-11: טיפוגרפיה עריכתית (Frank Ruhl Libre + IBM Plex Sans Hebrew), נייר חם, קווים דקים, פינות חדות יותר ===== */
+:root{
+  --bg:#0e1211; --surface:#141a19; --surface-2:#1b2321; --line:#2b3532;
+  --fg:#efebe3; --muted:#a6aea9; --accent:#5ccfbf; --accent-strong:#8fe0d4; --accent-ink:#06201c;
+  --gold:#e0b24f; --paper:#fffdf9; --paper-ink:#1b2422; --paper-muted:#525d59; --paper-line:#e6e0d4;
+  --r:6px; --r-lg:10px;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f5f2ec; --surface:#fffdf9; --surface-2:#ece7dd; --line:#d9d2c4;
+  --fg:#151c1b; --muted:#545d59; --accent:#0d6b63; --accent-strong:#0a514b; --accent-ink:#ffffff; --gold:#87570c;
+}}
+:root[data-theme="light"]{
+  --bg:#f5f2ec; --surface:#fffdf9; --surface-2:#ece7dd; --line:#d9d2c4;
+  --fg:#151c1b; --muted:#545d59; --accent:#0d6b63; --accent-strong:#0a514b; --accent-ink:#ffffff; --gold:#87570c;
+}
+body{font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;font-feature-settings:"kern"}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(2.3rem,5.6vw,4.1rem);line-height:1.04;font-weight:800}
+h2{font-size:clamp(1.8rem,3.8vw,2.75rem);line-height:1.1}
+h3{font-size:1.22rem;line-height:1.3}
+.hero h1 em{color:var(--accent);font-weight:500}
+.lead{font-size:1.1rem;line-height:1.75}
+/* כותרת-על: קו דק + טקסט קטן במקום תווית צבעונית */
+.eyebrow{display:inline-flex;align-items:center;gap:12px;font-weight:600;font-size:.8rem;letter-spacing:.14em;color:var(--muted)}
+.eyebrow::before{content:"";width:28px;height:1px;background:currentColor;flex:none}
+/* כותרת עליונה שטוחה */
+.top{background:color-mix(in srgb,var(--bg) 94%,transparent)}
+.brand{font-weight:700;font-size:1.25rem;letter-spacing:-.01em}
+.brand-mark{border-radius:var(--r);font-family:var(--f-num);font-size:.95rem}
+.top nav a{font-weight:500;font-size:.95rem}
+.vendor-login{border-radius:var(--r);border-width:1px;font-weight:600}
+/* כפתורים: מלבנים מדויקים, בלי קפיצה */
+.btn{border-radius:var(--r);font-weight:600;letter-spacing:.01em;transition:background .15s,border-color .15s,color .15s}
+.btn:hover{transform:none}
+.btn.primary:hover{background:var(--accent-strong);border-color:var(--accent-strong)}
+.btn:not(.primary):not(.wa):hover{border-color:var(--fg)}
+.btn.big{padding:15px 26px}
+.trial-btn{font-weight:600}
+.hero-offer{border-radius:var(--r);border-color:var(--line);padding:6px 6px 6px 14px}
+.hero-offer .tag,.badge{border-radius:3px;letter-spacing:.04em}
+.proof{gap:0;border-top:1px solid var(--line);padding-top:18px}
+.proof>div{padding-inline:0 26px;margin-inline-end:26px;border-inline-end:1px solid var(--line)}
+.proof>div:last-child{border:0;margin:0;padding:0}
+.proof b{font-family:var(--f-display);font-size:1.9rem;font-weight:700;line-height:1.1}
+.chat{border-radius:var(--r-lg);box-shadow:none}
+.bubble{border-radius:10px 10px 3px 10px}
+.bubble.them{border-radius:10px 10px 10px 3px}
+.link-card{border-radius:var(--r)}
+section{padding-block:88px}
+.sec-head{gap:16px;margin-bottom:48px}
+/* שלבים: מספור עריכתי במקום עיגולים בכרטיסים */
+.flow{gap:0;border-top:1px solid var(--line);margin-bottom:64px}
+.flow li{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:26px 0 26px 28px;gap:6px}
+.flow li::before{content:counter(s,decimal-leading-zero);background:none;width:auto;height:auto;display:block;color:var(--accent);font-family:var(--f-display);font-size:2.1rem;font-weight:500;line-height:1;margin-bottom:6px}
+.flow .who{letter-spacing:.08em;font-weight:600;color:var(--muted)}
+@media (min-width:861px){.flow li:not(:nth-child(3n)){border-inline-end:1px solid var(--line)}.flow li:not(:nth-child(3n+1)){padding-inline-start:28px}}
+@media (max-width:860px) and (min-width:541px){.flow li:nth-child(odd){border-inline-end:1px solid var(--line)}.flow li:nth-child(even){padding-inline-start:28px}}
+.device{border-radius:var(--r-lg);border-width:6px;box-shadow:0 1px 0 var(--line),0 20px 40px -32px rgba(0,0,0,.55)}
+.dev-btn,.calc,.field .in,.kpi,.chart-box,.tbl div,.q-money div,.sig{border-radius:4px}
+figcaption b{font-family:var(--f-display);font-size:1.1rem;font-weight:700}
+.gain{border-top-width:1px;border-top-color:var(--fg);padding-top:18px}
+.role-tab{border-radius:var(--r);font-weight:600}
+.role-panel,.calc-box,.calm{border-radius:var(--r-lg)}
+.role-cols h4{letter-spacing:.1em;font-weight:600}
+.chip{border-radius:3px}
+.big{font-family:var(--f-display);font-weight:700}
+/* מחירים */
+.plan{border-radius:var(--r-lg);padding:34px}
+.plan.launch{border-width:1px;border-color:var(--fg);box-shadow:inset 0 3px 0 var(--accent)}
+.badge{top:-12px}
+.price .amt{font-family:var(--f-display);font-size:3.4rem;font-weight:700;letter-spacing:-.02em}
+.seats i{border-radius:1px;height:6px}
+.support-line,.trial-strip{border-radius:var(--r-lg);border-style:solid;border-width:1px;border-color:var(--line)}
+.trial-strip .ts-ic{display:none}
+.c-card,.lead-form{border-radius:var(--r-lg)}
+.lead-form input,.lead-form select{border-radius:var(--r)}
+.toast{border-radius:var(--r-lg)}
+.toast .t-ic{border-radius:var(--r)}
+.skip{border-radius:var(--r)}
+footer{font-size:.88rem}
+.plan.launch.soldout .price{opacity:.75}
+@media (max-width:540px){.eyebrow::before{display:none}}
+:root{
+  /* נייר חם + דיו + ירוק כהה אחד. בלי ניאון ובלי זוהר */
+  --bg:#F6F3EC; --surface:#FFFFFF; --surface-2:#EFEAE0; --line:#DCD4C6;
+  --fg:#1A1814; --muted:#5B5449; --accent:#0E5A4F; --accent-strong:#0A463D; --accent-ink:#FFFFFF;
+  --gold:#8A5A0F; --mark:#F7DC7A; --paper:#ffffff; --paper-ink:#1A1814; --paper-muted:#5B5449; --paper-line:#E7E1D6; --bad:#B42318;
+  --f-display:'Rubik','Heebo',system-ui,sans-serif;
+  --f-body:'Heebo','Segoe UI',system-ui,sans-serif;
+  --f-num:'Heebo','Segoe UI',system-ui,sans-serif;
+  --r:10px; --r-lg:14px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151412; --surface:#1D1B18; --surface-2:#25221E; --line:#38332C;
+  --fg:#F2EDE3; --muted:#ABA293; --accent:#7CCBB2; --accent-strong:#A6DDCB; --accent-ink:#0E1A16;
+  --gold:#E9C46A; --mark:#5C4A12; --bad:#F4A39A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#151412; --surface:#1D1B18; --surface-2:#25221E; --line:#38332C;
+  --fg:#F2EDE3; --muted:#ABA293; --accent:#7CCBB2; --accent-strong:#A6DDCB; --accent-ink:#0E1A16;
+  --gold:#E9C46A; --mark:#5C4A12; --bad:#F4A39A;
+  color-scheme:dark;
+}
+:root{--f-display:'Rubik','Heebo',system-ui,sans-serif;--f-body:'Heebo','Segoe UI',system-ui,sans-serif;--f-num:'Heebo','Segoe UI',system-ui,sans-serif}
+body{font-family:var(--f-body)}
 /* ===== שכבת עיצוב 2026-11-29: Rubik + Heebo, נייר ודיו, פינות קטנות, בלי זוהר. להחזרה: למחוק את הבלוק ואת הגופנים בראש ===== */
 body{font-size:17px;line-height:1.7;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-weight:700;letter-spacing:-.015em}
@@ -848,7 +954,7 @@ section{padding-block:84px}
 /* מבצע ההשקה: כמה מקומות נשארו (public/promo, מתעדכן מלוח הניהול אחרי כל חתימה) */
 (async function(){
   try {
-    const r = await fetch('https://firestore.googleapis.com/v1/projects/check-b2a66/databases/default/documents/public/promo');
+    const r = await fetch('https://firestore.googleapis.com/v1/projects/check-b2a66/databases/default/documents/public/promo', { signal: (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(4000) : undefined });
     if (!r.ok) return;
     const f = (await r.json()).fields || {}, n = k => Number((f[k] || {}).integerValue || 0);
     const limit = n('launchLimit') || 5, used = Math.min(n('launchSigned'), limit), out = !!(f.soldOut && f.soldOut.booleanValue);
@@ -906,7 +1012,7 @@ section{padding-block:84px}
   new IntersectionObserver(function(e){ atContact = e[0].isIntersecting; upd(); }).observe(contact);
 })();
 
-/* טופס "חזרו אליי": נשלח במייל לבעלים (FormSubmit). אם נכשל — מציעים לשלוח את אותם פרטים בוואטסאפ */
+/* טופס "חזרו אליי": פותח וואטסאפ עם השם, הטלפון והתחום — אמין, תמיד מגיע (בלי תלות בשירות אימייל חיצוני) */
 (function(){
   var form = document.getElementById('lead'); if (!form) return;
   var msg = document.getElementById('lf-msg'), btn = document.getElementById('lf-send');
@@ -922,21 +1028,16 @@ section{padding-block:84px}
     if (form.querySelector('.hp').value) return;
     if (!name) { say('נא לכתוב שם', true); $('lf-name').focus(); return; }
     if (phone.replace(/\D/g, '').length < 9) { say('נא לכתוב מספר טלפון תקין', true); $('lf-phone').focus(); return; }
-    btn.disabled = true; btn.textContent = 'שולח…';
-    var body = { 'שם': name, 'טלפון': phone, 'תחום': field || '—', _subject: 'פנייה חדשה מהאתר: ' + name + (field ? ' (' + field + ')' : ''), _template: 'table', _captcha: 'false' };
-    var done = function(ok){
-      btn.disabled = false; btn.textContent = 'חזרו אליי';
-      if (ok) { form.reset(); msg.textContent = ''; msg.className = 'lf-msg'; toast(); if (window.SBTrack) SBTrack.event('f', 'SubmitForm'); return; }
-      var a = document.createElement('a');
-      a.href = 'https://wa.me/972512440252?text=' + encodeURIComponent('היי! אשמח שתחזרו אליי. ' + name + ', ' + phone + (field ? ', ' + field : ''));
-      a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'לשלוח את הפרטים בוואטסאפ';
-      var s = document.createElement('span'); s.append('השליחה לא הצליחה. ', a); say(s, true);
-    };
-    var ctl = 'AbortController' in window ? new AbortController() : null, t = setTimeout(function(){ if (ctl) ctl.abort(); }, 12000);
-    fetch(window.LEAD_URL || 'https://formsubmit.co/ajax/arielkahalani1@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body), signal: ctl && ctl.signal })
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){ clearTimeout(t); done(!!(j && String(j.success) === 'true')); })
-      .catch(function(){ clearTimeout(t); done(false); });
+    // שליחה ישירה בוואטסאפ — אמין, תמיד עובד (בלי תלות בשירות אימייל חיצוני)
+    var text = 'היי! אשמח שתחזרו אליי 🙂\n\n'+
+               '👤 שם: ' + name + '\n'+
+               '📞 טלפון: ' + phone +
+               (field ? '\n🏷️ תחום: ' + field : '') + '\n'+
+               '📍 מקור: טופס באתר';
+    window.open('https://wa.me/972512440252?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+    form.reset(); msg.textContent = ''; msg.className = 'lf-msg';
+    say('✔ נפתח וואטסאפ — רק ללחוץ שליחה ונחזור אליכם.', false);
+    if (window.SBTrack) SBTrack.event('f', 'SubmitForm');
   });
 })();
 </script>
@@ -944,7 +1045,222 @@ section{padding-block:84px}
 /* מזהה הפיקסל של טיקטוק (TikTok Ads Manager ← Assets ← Events ← Web events). ריק = כבוי. */
 window.MARKETING = { tiktokPixel: 'DB57MPRC77U074LG2QFG' };</script>
 <script src="common/track.js?v=7"></script>
-<script src="common/cookie.js?v=3"></script>
-<script src="common/a11y.js"></script>
+<script src="common/cookie.js?v=5"></script>
+<script src="common/a11y.js?v=3"></script>
+
+<!-- ===== Snap Box · פופאפ "חזרו אליי" (שם + טלפון) · קופץ אחרי 10 שניות ===== -->
+<div class="sbx-pop" id="sbxPop" hidden dir="rtl">
+  <div class="sbx-pop__scrim" data-sbx-close></div>
+  <div class="sbx-pop__card" role="dialog" aria-modal="true" aria-labelledby="sbxPopTitle" aria-describedby="sbxPopDesc" tabindex="-1">
+    <button type="button" class="sbx-pop__x" data-sbx-close aria-label="סגירה">&#10005;</button>
+    <div class="sbx-pop__grab" data-sbx-grab>
+      <span class="sbx-pop__handle" aria-hidden="true"></span>
+      <p class="sbx-pop__eyebrow">SNAP BOX</p>
+      <h2 class="sbx-pop__title" id="sbxPopTitle">מעדיפים שנחזור אליכם?</h2>
+      <p class="sbx-pop__desc" id="sbxPopDesc">השאירו שם וטלפון, ונראה לכם איך מחולל הצעות המחיר והחוזים יעבוד אצלכם.</p>
+    </div>
+    <form class="sbx-pop__form" id="sbxPopForm" novalidate>
+      <div class="sbx-pop__field">
+        <label for="sbxPopName">שם</label>
+        <input type="text" id="sbxPopName" required minlength="2" maxlength="60" autocomplete="name" placeholder="איך קוראים לכם?">
+      </div>
+      <div class="sbx-pop__field">
+        <label for="sbxPopPhone">טלפון</label>
+        <input type="tel" id="sbxPopPhone" required maxlength="20" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="050-0000000">
+      </div>
+      <input type="text" id="sbxPopHoney" tabindex="-1" autocomplete="off" class="sbx-pop__hp" aria-hidden="true">
+      <button type="submit" class="sbx-pop__submit" id="sbxPopSend">חזרו אליי</button>
+      <p class="sbx-pop__msg" id="sbxPopMsg" role="status" aria-live="polite"></p>
+      <p class="sbx-pop__note">הפרטים נשלחים אלינו רק כדי לחזור אליכם.</p>
+    </form>
+  </div>
+</div>
+
+<style>
+  .sbx-pop, .sbx-pop *{ box-sizing:border-box; }
+  .sbx-pop{
+    position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center;
+    padding:16px; pointer-events:none;
+    font-family:'Assistant','Segoe UI',system-ui,sans-serif;
+  }
+  .sbx-pop[hidden]{ display:none; }
+  .sbx-pop.is-open{ pointer-events:auto; }
+  .sbx-pop__scrim{ position:absolute; inset:0; background:rgba(4,12,11,.62); opacity:0; transition:opacity .35s ease; }
+  .sbx-pop.is-open .sbx-pop__scrim{ opacity:1; }
+  .sbx-pop__card{
+    position:relative; width:min(420px,100%); max-height:calc(100vh - 32px); overflow-y:auto;
+    background:#0d1f1d; border:1px solid #1f4540; border-radius:24px; padding:32px 26px 22px; text-align:center;
+    box-shadow:0 40px 90px -30px rgba(0,0,0,.7); color:#e8f3f1;
+    opacity:0; transform:scale(.94) translateY(10px); transition:opacity .3s ease, transform .5s cubic-bezier(.32,.72,0,1);
+    will-change:transform,opacity;
+  }
+  .sbx-pop.is-open .sbx-pop__card{ opacity:1; transform:none; }
+  .sbx-pop__card:focus{ outline:none; }
+  .sbx-pop__x{
+    position:absolute; top:14px; left:14px; width:34px; height:34px; border:none; border-radius:50%;
+    background:#143029; color:#e8f3f1; font-size:15px; line-height:1; cursor:pointer;
+    display:grid; place-items:center; transition:transform .1s ease, background .2s ease;
+  }
+  .sbx-pop__x:hover{ background:#1f4540; }
+  .sbx-pop__x:active{ transform:scale(.9); }
+  .sbx-pop__handle{ display:none; }
+  .sbx-pop__eyebrow{ margin:0 0 8px; font-size:11px; font-weight:800; letter-spacing:.3em; color:#2dd4bf; }
+  .sbx-pop__title{
+    margin:0 0 8px; font-family:'Secular One','Assistant',system-ui,sans-serif; font-weight:400;
+    font-size:27px; line-height:1.2; color:#fff;
+  }
+  .sbx-pop__desc{ margin:0 0 22px; font-size:15.5px; line-height:1.55; color:#93b3ae; }
+  .sbx-pop__field{ text-align:right; margin-bottom:14px; }
+  .sbx-pop__field label{ display:block; font-size:12px; font-weight:700; color:#2dd4bf; margin-bottom:5px; }
+  .sbx-pop__field input{
+    width:100%; border:1px solid #1f4540; background:#071312; border-radius:12px; padding:12px 14px;
+    font-family:inherit; font-size:16px; color:#e8f3f1; outline:none; text-align:right;
+    transition:border-color .2s ease;
+  }
+  .sbx-pop__field input[dir="ltr"]{ text-align:left; }
+  .sbx-pop__field input:focus{ border-color:#2dd4bf; }
+  .sbx-pop__field input::placeholder{ color:#5c7873; }
+  .sbx-pop__field.is-invalid input{ border-color:#fca5a5; }
+  .sbx-pop__hp{ position:absolute!important; right:-10000px; width:1px; height:1px; overflow:hidden; }
+  .sbx-pop__submit{
+    width:100%; margin-top:4px; padding:14px; border:none; border-radius:14px;
+    background:#2dd4bf; color:#04211d; font-family:inherit; font-size:17px; font-weight:800; cursor:pointer;
+    transition:transform .1s ease, background .2s ease;
+  }
+  .sbx-pop__submit:hover{ background:#5eead4; }
+  .sbx-pop__submit:active{ transform:scale(.98); }
+  .sbx-pop__submit[disabled]{ opacity:.7; cursor:progress; }
+  .sbx-pop__msg{ margin:12px 0 0; font-size:14px; min-height:1px; color:#fca5a5; }
+  .sbx-pop__msg.ok{ color:#5eead4; }
+  .sbx-pop__msg a{ color:#5eead4; }
+  .sbx-pop__note{ margin:12px 0 0; font-size:12.5px; color:#6f8c87; }
+  .sbx-pop__x:focus-visible, .sbx-pop__submit:focus-visible, .sbx-pop__field input:focus-visible{ outline:2px solid #2dd4bf; outline-offset:3px; }
+  @media (max-width:600px){
+    .sbx-pop{ align-items:flex-end; padding:0; }
+    .sbx-pop__card{
+      width:100%; max-height:92vh; border-radius:22px 22px 0 0; padding-bottom:calc(22px + env(safe-area-inset-bottom));
+      transform:translateY(100%); transition:transform .5s cubic-bezier(.32,.72,0,1); opacity:1;
+    }
+    .sbx-pop.is-open .sbx-pop__card{ transform:translateY(0); }
+    .sbx-pop__grab{ cursor:grab; touch-action:none; }
+    .sbx-pop__handle{ display:block; width:42px; height:5px; margin:-12px auto 16px; border-radius:3px; background:#1f4540; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sbx-pop__card, .sbx-pop.is-open .sbx-pop__card{ transform:none!important; transition:opacity .2s ease!important; }
+    .sbx-pop__card{ opacity:0!important; }
+    .sbx-pop.is-open .sbx-pop__card{ opacity:1!important; }
+  }
+</style>
+
+<script>
+(function(){
+  "use strict";
+  var WA_NUMBER = "972512440252";   // אותו מספר וואטסאפ של המערכת
+  var DELAY_MS  = 10000;            // 10 שניות
+
+  var pop = document.getElementById("sbxPop");
+  if(!pop) return;
+  var card = pop.querySelector(".sbx-pop__card");
+  var scrim = pop.querySelector(".sbx-pop__scrim");
+  var form = document.getElementById("sbxPopForm");
+  var nameEl = document.getElementById("sbxPopName");
+  var phoneEl = document.getElementById("sbxPopPhone");
+  var btn = document.getElementById("sbxPopSend");
+  var msg = document.getElementById("sbxPopMsg");
+  var grab = pop.querySelector("[data-sbx-grab]");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var mobile = window.matchMedia("(max-width: 600px)");
+  var isOpen=false, openedThisLoad=false, lastFocus=null, closeTimer=null, sent=false;
+
+  function typing(){ var a=document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  function say(t, bad){ msg.className = "sbx-pop__msg" + (bad ? "" : " ok"); if(typeof t==="string"){ msg.textContent=t; } else { msg.textContent=""; msg.appendChild(t); } }
+
+  function open(){
+    if(isOpen || openedThisLoad) return true;
+    if(typing()) return false;
+    isOpen=true; openedThisLoad=true;
+    clearTimeout(closeTimer);
+    lastFocus=document.activeElement;
+    pop.hidden=false; void pop.offsetWidth;
+    pop.classList.add("is-open");
+    card.focus({preventScroll:true});
+    document.addEventListener("keydown", onKey);
+    return true;
+  }
+  function close(){
+    if(!isOpen) return;
+    isOpen=false;
+    pop.classList.remove("is-open");
+    if(mobile.matches) card.style.transform="";
+    document.removeEventListener("keydown", onKey);
+    closeTimer=setTimeout(function(){ pop.hidden=true; card.style.transform=""; }, reduce.matches?200:520);
+    if(lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true});
+  }
+  function onKey(e){
+    if(e.key==="Escape"){ close(); return; }
+    if(e.key!=="Tab") return;
+    var f=card.querySelectorAll("button, input, a[href]");
+    if(!f.length) return;
+    var first=f[0], last=f[f.length-1];
+    if(e.shiftKey && (document.activeElement===first||document.activeElement===card)){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+  }
+  pop.querySelectorAll("[data-sbx-close]").forEach(function(el){ el.addEventListener("click", close); });
+
+  [nameEl,phoneEl].forEach(function(el){
+    el.addEventListener("input", function(){ el.parentNode.classList.remove("is-invalid"); });
+  });
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    if(document.getElementById("sbxPopHoney").value) return; // bot
+    var name = nameEl.value.trim();
+    var phone = phoneEl.value.trim();
+    if(name.length < 2){ nameEl.parentNode.classList.add("is-invalid"); say("נא לכתוב שם", true); nameEl.focus(); return; }
+    if(phone.replace(/\D/g,"").length < 9){ phoneEl.parentNode.classList.add("is-invalid"); say("נא לכתוב מספר טלפון תקין", true); phoneEl.focus(); return; }
+
+    // שליחה ישירה בוואטסאפ — אמין, תמיד עובד (בלי תלות בשירות אימייל חיצוני)
+    var text = "היי! אשמח שתחזרו אליי 🙂\n\n"+
+               "👤 שם: "+name+"\n"+
+               "📞 טלפון: "+phone+"\n"+
+               "📍 מקור: פופאפ באתר מחולל ההצעות";
+    window.open("https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent(text), "_blank", "noopener,noreferrer");
+    if(window.SBTrack) try{ SBTrack.event('f','SubmitForm'); }catch(_){}
+    sent=true;
+    say("✔ נפתח וואטסאפ — רק ללחוץ שליחה ונחזור אליכם.", false);
+    setTimeout(close, 1200);
+  });
+
+  /* גרירה לסגירה בנייד */
+  var drag=null;
+  grab.addEventListener("pointerdown", function(e){
+    if(!isOpen || !mobile.matches) return;
+    if(e.target.closest("button,a,input")) return;
+    card.style.transition="none"; drag={id:e.pointerId, y0:e.clientY};
+    grab.setPointerCapture(e.pointerId);
+  });
+  grab.addEventListener("pointermove", function(e){
+    if(!drag||e.pointerId!==drag.id) return;
+    var dy=Math.max(0, e.clientY-drag.y0);
+    card.style.transform="translateY("+dy+"px)";
+    scrim.style.opacity=String(Math.max(0, 1-dy/(card.offsetHeight||1)));
+  });
+  function endDrag(e){
+    if(!drag||e.pointerId!==drag.id) return;
+    var dy=Math.max(0, e.clientY-drag.y0); drag=null;
+    card.style.transition=""; scrim.style.opacity="";
+    if(dy > (card.offsetHeight||300)*0.35){ close(); } else { card.style.transform="translateY(0)"; }
+  }
+  grab.addEventListener("pointerup", endDrag);
+  grab.addEventListener("pointercancel", endDrag);
+
+  /* הפעלה: רק 10 שניות אחרי כניסה לאתר, פעם אחת לכל טעינה (בלי קפיצות אקראיות) */
+  var tries=0;
+  function timer(){ if(open()) return; if(++tries<6) setTimeout(timer, 8000); }
+  setTimeout(timer, DELAY_MS);
+})();
+</script>
+<!-- ===== סוף פופאפ Snap Box ===== -->
+
 </body>
 </html>

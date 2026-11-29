@@ -2,7 +2,7 @@
 (async () => {
     const $ = id => document.getElementById(id), esc = Core.esc;
     const slug = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
-    let fb, T, P, user, tenantData = {}, isOwnerView = false, MODE = 'classic';
+    let fb, T, P, user, tenantData = {}, isOwnerView = false, MODE = 'classic', canEditEvents = true;
 
     function block(msg){ $('loading').classList.add('hidden'); $('main-app').classList.add('hidden'); $('consent').classList.add('hidden'); $('blocked').classList.remove('hidden'); $('blocked-msg').textContent = msg; }
     $('signout').addEventListener('click', () => Core.signOut());
@@ -160,7 +160,7 @@
         // מצב מוגבל או רישיון שהסתיים: צפייה בלבד (נאכף גם בשרת)
         const expired = Core.accessOver(tenantData);
         const limited = Core.accountState(tenantData) === 'limited' || expired;
-        if (Core.accountState(tenantData) === 'limited') $('limited-note').classList.remove('hidden');
+        if (Core.accountState(tenantData) === 'limited') { $('limited-note').classList.remove('hidden'); canEditEvents = isOwnerView; }
         if (expired && !tenantData.trial && !tenantData.pending) $('expired-note').classList.remove('hidden');
         if (limited && !isOwnerView) $('creator-fs').disabled = true;
         // מצב המחולל: מחירון אוטומטי או פריטים
@@ -273,18 +273,29 @@
     const ORIGIN = () => P.ORIGIN || { name: 'תל אביב', lat: 32.0853, lon: 34.7818 };
     function haversineKm(a, b){ const R = 6371, r = d => d * Math.PI / 180, dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
         const s = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2; return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)); }
+    // תוצאות חיפוש מקום נשמרות במכשיר (אותן ערים חוזרות שוב ושוב) — בלי לחכות לשרת המפות בכל הצעה
+    const GEO_KEY = 'sb.geo.v1';
+    const geoCache = () => { try { return JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch(e){ return {}; } };
+    function geoSave(k, v){ try { const m = geoCache(), ks = Object.keys(m); if (ks.length > 200) delete m[ks[0]]; m[k] = v; localStorage.setItem(GEO_KEY, JSON.stringify(m)); } catch(e){} }
     async function geocode(raw){
+        const ck = raw.trim().toLowerCase(), hit = geoCache()[ck];
+        if (hit) return hit;
+        const found = await geocodeLive(raw);
+        if (found) geoSave(ck, found);
+        return found;
+    }
+    async function geocodeLive(raw){
         const clean = raw.replace(/,?\s*ישראל\s*$/, '').replace(/[,،]/g, ' ').trim(), w = clean.split(/\s+/).filter(Boolean), c = [];
         const push = s => { s = (s || '').trim(); if (s && !c.includes(s)) c.push(s); };
         if (w.length >= 2) push(w.slice(-2).join(' ')); if (w.length) push(w.slice(-1).join(' ')); push(clean); if (w.length >= 2) push(w.slice(1).join(' '));
         for (let i = 0; i < Math.min(c.length, 4); i++) {
-            try { const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il&q=' + encodeURIComponent(c[i] + ', ישראל'), { headers: { 'Accept-Language': 'he' } });
+            try { const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il&q=' + encodeURIComponent(c[i] + ', ישראל'), { headers: { 'Accept-Language': 'he' }, signal: Core.timeout(4000) });
                 const j = await r.json(); if (j && j[0]) return { lat: +j[0].lat, lon: +j[0].lon, name: (j[0].display_name || '').split(',').slice(0, 2).join(', ') }; } catch(e){}
             if (i < c.length - 1) await new Promise(r => setTimeout(r, 1100));
         }
         return null;
     }
-    async function drivingKm(a, b){ try { const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`); const j = await r.json(); if (j && j.routes && j.routes[0]) return j.routes[0].distance / 1000; } catch(e){} return null; }
+    async function drivingKm(a, b){ try { const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`, { signal: Core.timeout(4000) }); const j = await r.json(); if (j && j.routes && j.routes[0]) return j.routes[0].distance / 1000; } catch(e){} return null; }
     async function autoDistance(){
         const loc = $('in_location').value.trim(), st = $('distance-status');
         if (!loc || distanceTouched || loc === lastGeo) return;
@@ -620,7 +631,7 @@
 
     /* ================= לוח בקרה ================= */
     let QUOTES = [], statusChart, revenueChart, statusFilter = 'all', searchTerm = '', pendingUploadId = null;
-    const serviceLabel = q => q && q.items && q.items.length ? q.items[0].label + (q.items.length > 1 ? ` +${q.items.length - 1}` : '') : ((q && q.pkg && q.pkg.label) || ((P.SERVICES || {})[q && q.service] || {}).label || '');
+    const serviceLabel = q => q && q.pkgText ? q.pkgText : q && q.items && q.items.length ? q.items[0].label + (q.items.length > 1 ? ` +${q.items.length - 1}` : '') : ((q && q.pkg && q.pkg.label) || ((P.SERVICES || {})[q && q.service] || {}).label || '');
     const fmtTs = ts => ts && ts.toDate ? ts.toDate().toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : null;
     const qCol = () => fb.fs.collection(fb.db, 'tenants', slug, 'quotes');
 
@@ -640,7 +651,9 @@
     function subscribeQuotes(){
         if (unsubQuotes) unsubQuotes();
         unsubQuotes = fb.fs.onSnapshot(fb.fs.query(qCol(), fb.fs.orderBy('createdAt', 'desc'), fb.fs.limit(qLimit)), snap => {
-            QUOTES = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            // הסכם חתום שהספק "מחק" (hidden) — נעלם אצל הספק, נשמר ומוצג רק לבעלים
+            QUOTES = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => isOwnerView || !q.hidden);
+            if (evDlg.open && !evEditing) renderEvent();
             $('more-quotes').disabled = false;
             renderAll(); clearTimeout(statsTimer); statsTimer = setTimeout(refreshStats, 300);
         }, err => { console.error(err); $('tbody').innerHTML = `<tr><td colspan="9" class="loading">${Core.isQuota(err) ? esc(Core.QUOTA_MSG) : 'אין הרשאה לנתונים — ייתכן שהחשבון מושהה.'}</td></tr>`; });
@@ -648,11 +661,13 @@
     async function refreshStats(){
         try {
             const fs = fb.fs, col = qCol();
-            const [all, sig] = await Promise.all([
+            const [all, sig, hid] = await Promise.all([
                 fs.getAggregateFromServer(col, { n: fs.count() }),
-                fs.getAggregateFromServer(fs.query(col, fs.where('status', '==', 'signed')), { n: fs.count(), rev: fs.sum('price') })
+                fs.getAggregateFromServer(fs.query(col, fs.where('status', '==', 'signed')), { n: fs.count(), rev: fs.sum('price') }),
+                isOwnerView ? null : fs.getAggregateFromServer(fs.query(col, fs.where('hidden', '==', true)), { n: fs.count(), rev: fs.sum('price') }).catch(() => null)
             ]);
-            STATS = { total: all.data().n, signed: sig.data().n, revenue: Number(sig.data().rev) || 0 };
+            const hn = hid ? hid.data().n : 0, hr = hid ? Number(hid.data().rev) || 0 : 0;   // הסכמים שהספק הסתיר — לא נספרים אצלו
+            STATS = { total: all.data().n - hn, signed: sig.data().n - hn, revenue: (Number(sig.data().rev) || 0) - hr };
         } catch(e) { console.warn('stats', e); STATS = null; }   // אם נכשל — מחשבים מההצעות שנטענו
         renderAll();
     }
@@ -674,13 +689,13 @@
     }
     function renderCharts(){
         if (!window.Chart) return;
-        const font = { family: 'Assistant', weight: 700 }, { total, signed } = counts();
+        const font = { family: 'IBM Plex Sans Hebrew', weight: 600 }, { total, signed } = counts();
         if (statusChart) statusChart.destroy();
         statusChart = new Chart($('statusChart'), { type: 'doughnut',
             data: { labels: ['נחתמו', 'ממתינות'], datasets: [{ data: [signed, total - signed], backgroundColor: ['#0D9488', '#F2C46D'], borderWidth: 0 }] },
             options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'bottom', labels: { font, usePointStyle: true } } } } });
         const by = {};
-        QUOTES.filter(q => q.status === 'signed').forEach(q => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(q.date || '')); if (!m) return;
+        QUOTES.filter(q => q.status === 'signed').map(Core.eventView).forEach(q => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(q.date || '')); if (!m) return;
             const key = m[3] + '-' + m[2]; by[key] = by[key] || { label: m[2] + '/' + m[3], total: 0 }; by[key].total += Number(q.price) || 0; });
         const keys = Object.keys(by).sort();
         if (revenueChart) revenueChart.destroy();
@@ -693,17 +708,28 @@
         let rows = QUOTES.slice();
         if (statusFilter !== 'all') rows = rows.filter(q => (q.status || 'pending') === statusFilter);
         if (searchTerm) rows = rows.filter(q => `${q.clientName || ''} ${q.eventType || ''} ${serviceLabel(q)}`.toLowerCase().includes(searchTerm));
-        if (!rows.length) { $('tbody').innerHTML = '<tr><td colspan="9" class="loading">אין הצעות להצגה</td></tr>'; return; }
+        if (!rows.length) { $('tbody').innerHTML = '<tr><td colspan="8" class="loading">אין הצעות להצגה</td></tr>'; return; }
         $('tbody').innerHTML = rows.map(q => {
             const signed = q.status === 'signed', sa = fmtTs(q.signedAt);
             const bad = Core.signedMismatch(q, 'quote');
             const pill = signed ? `<span class="pill signed">נחתם</span>${sa ? `<div class="sub">${sa}</div>` : ''}${bad ? '<div class="sub" style="color:#B91C1C;font-weight:700">⚠ נחתם על פרטים שונים מההצעה ששלחתם</div>' : ''}` : '<span class="pill pending">ממתין</span>';
-            // ההסכם החתום נשמר כמו שהוא: הספק לא מחליף ולא מוחק אותו (רק Snap Box). אם חסר קובץ — אפשר לצרף פעם אחת
-            const file = Core.hasPdf(q) ? `<div class="acts"><button type="button" class="btn sm view-file" data-id="${esc(q.id)}">צפייה</button>${isOwnerView ? `<button type="button" class="btn sm upload-file" data-id="${esc(q.id)}">החלפה</button>` : ''}</div>`
-                                   : signed || isOwnerView ? `<button type="button" class="btn sm upload-file" data-id="${esc(q.id)}">העלאה</button>` : '<span class="sub">—</span>';
-            return `<tr><td>${fmtTs(q.createdAt) || '—'}</td><td class="name">${esc(q.clientName)}</td><td>${esc(q.eventType)}</td><td>${esc(serviceLabel(q))}</td>
-                <td dir="ltr" style="text-align:right">${esc(q.date)}</td><td><b>${Core.money(q.price)}</b></td><td>${pill}</td><td>${file}</td>
-                <td><div class="acts"><button type="button" class="btn sm copy-link" data-id="${esc(q.id)}">העתק קישור</button>${!signed || isOwnerView ? `<button type="button" class="btn sm danger delete-row" data-id="${esc(q.id)}">מחיקה</button>` : ''}</div></td></tr>`;
+            const seen = Core.viewsInfo(q).html;
+            const v = Core.eventView(q), has = Core.hasPdf(q);
+            // פעולות: ממתין → 📤 העלה קובץ · 📋 פרטי אירוע · העתק קישור · מחק | נחתם (או שיש קובץ) → 📄 צפייה · 🔄 החלף · …
+            const acts = [
+                has ? `<button type="button" class="btn sm view-file" data-id="${esc(q.id)}">📄 צפייה</button>` : '',
+                // ספק: העלאה פעם אחת (כשאין קובץ), ורק להצעה חתומה. החלפה — רק הבעלים
+                canEditEvents && (isOwnerView || (!has && signed)) ? `<button type="button" class="btn sm upload-file" data-id="${esc(q.id)}">${has ? '🔄 החלף' : '📤 העלה קובץ'}</button>` : '',
+                `<button type="button" class="btn sm ev-open" data-id="${esc(q.id)}" aria-label="פרטי אירוע: ${esc(q.clientName || '')}">📋 פרטי אירוע</button>`,
+                `<button type="button" class="btn sm copy-link" data-id="${esc(q.id)}">העתק קישור</button>`,
+                isOwnerView && q.hidden ? `<button type="button" class="btn sm unhide-q" data-id="${esc(q.id)}">♻ שחזור לספק</button>` : '',
+                canEditEvents ? `<button type="button" class="btn sm danger del-q" data-id="${esc(q.id)}">${isOwnerView && signed ? 'מחיקה לצמיתות' : 'מחק'}</button>` : ''
+            ].filter(Boolean).join('');
+            const hiddenTag = q.hidden ? `<div class="sub" style="color:#92400E;font-weight:700">🗄 הספק מחק מהרשימה שלו · נשמר אצלך</div>` : '';
+            const paidBox = `<label class="paid-chk"><input type="checkbox" class="paid-toggle" data-id="${esc(q.id)}"${v.paid ? ' checked' : ''}${canEditEvents ? '' : ' disabled'}> שולם</label>`;
+            return `<tr class="${v.paid ? 'paid-row' : ''}"><td>${fmtTs(q.createdAt) || '—'}</td><td class="name">${esc(v.clientName)}</td><td>${esc(v.eventType)}</td><td>${esc(serviceLabel(v))}</td>
+                <td dir="ltr" style="text-align:right">${esc(v.date)}</td><td><b>${Core.money(v.price)}</b></td><td>${pill}${hiddenTag}<div class="sub">${seen}</div>${paidBox}</td>
+                <td><div class="row-acts">${acts}</div></td></tr>`;
         }).join('');
     }
     $('search').addEventListener('input', e => { searchTerm = e.target.value.trim().toLowerCase(); renderTable(); });
@@ -712,15 +738,169 @@
     $('tbody').addEventListener('click', async e => {
         const btn = e.target.closest('button'); if (!btn) return;
         const q = QUOTES.find(x => x.id === btn.dataset.id); if (!q) return;
-        if (btn.classList.contains('copy-link')) copyText(Core.shortUrl(Core.shareUrl(slug, q), q.shortId), btn);
-        else if (btn.classList.contains('delete-row')) {
-            if (!confirm(`למחוק לצמיתות את ההצעה של ${q.clientName || 'הלקוח'}? לא ניתן לשחזר.`)) return;
-            btn.disabled = true; btn.textContent = 'מוחק…';
-            try { await Core.deletePdf(`tenants/${slug}/quotes/${q.id}`); await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'tenants', slug, 'quotes', q.id)); Core.deleteShortLink(q.shortId); } catch(err) { alert('המחיקה נכשלה.'); btn.disabled = false; btn.textContent = 'מחיקה'; }
-        } else if (btn.classList.contains('view-file')) {
-            Core.openPdf(`tenants/${slug}/quotes/${q.id}`, q);
-        } else if (btn.classList.contains('upload-file')) { pendingUploadId = q.id; $('fileUploadInput').click(); }
+        if (btn.classList.contains('ev-open')) openEvent(q.id, btn);
+        else if (btn.classList.contains('view-file')) Core.openPdf(`tenants/${slug}/quotes/${q.id}`, q);
+        else if (btn.classList.contains('upload-file')) { pendingUploadId = q.id; $('fileUploadInput').click(); }
+        else if (btn.classList.contains('copy-link')) copyText(Core.shortUrl(Core.shareUrl(slug, q), q.shortId), btn);
+        else if (btn.classList.contains('del-q')) deleteQuote(q, btn);
+        else if (btn.classList.contains('unhide-q')) { btn.disabled = true;
+            try { await fb.fs.updateDoc(fb.fs.doc(fb.db, 'tenants', slug, 'quotes', q.id), { hidden: fb.fs.deleteField(), hiddenAt: fb.fs.deleteField(), hiddenBy: fb.fs.deleteField() }); }
+            catch(err) { alert('השחזור נכשל.'); btn.disabled = false; } }
     });
+    $('tbody').addEventListener('change', e => {
+        const c = e.target.closest('.paid-toggle'); if (!c) return;
+        const q = QUOTES.find(x => x.id === c.dataset.id); if (q) setFlag(q, 'paid', c.checked, c);
+    });
+    async function deleteQuote(q, b){
+        const signed = q.status === 'signed';
+        // ספק ומחק הסכם חתום: ההסכם יורד מהרשימה שלו, אבל נשמר (הגנה משפטית לשני הצדדים). רק הבעלים מוחק לצמיתות
+        if (signed && !isOwnerView) {
+            if (!confirm(`להסיר את ההסכם החתום של ${q.clientName || 'הלקוח'} מהרשימה?\nההסכם לא נמחק לגמרי: עותק נשמר במערכת לצורך הגנה משפטית במקרה של מחלוקת.`)) return;
+            if (b) { b.disabled = true; b.textContent = 'מסיר…'; }
+            try {
+                await fb.fs.updateDoc(fb.fs.doc(fb.db, 'tenants', slug, 'quotes', q.id), { hidden: true, hiddenAt: fb.fs.serverTimestamp(), hiddenBy: String(user.email || '').toLowerCase() });
+                if (evDlg.open && evId === q.id) { evReturn = null; closeEvent(); }
+            } catch(err) { alert(err && err.code === 'permission-denied' ? 'אין הרשאה (ייתכן שצריך לעדכן את הגדרות האבטחה ב-Firebase).' : 'ההסרה נכשלה.'); if (b) { b.disabled = false; b.textContent = 'מחק'; } }
+            return;
+        }
+        if (!confirm(signed ? `זו הצעה חתומה (הסכם) של ${q.clientName || 'הלקוח'}.\nלמחוק אותה ואת ההסכם החתום לצמיתות? לא ניתן לשחזר.` : `למחוק לצמיתות את ההצעה של ${q.clientName || 'הלקוח'}? לא ניתן לשחזר.`)) return;
+        if (b) { b.disabled = true; b.textContent = 'מוחק…'; }
+        try {
+            await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'tenants', slug, 'quotes', q.id)); Core.deleteShortLink(q.shortId);
+            Core.deletePdf(`tenants/${slug}/quotes/${q.id}`);   // הקובץ נמחק אחרי ההצעה (כך הכללים מאפשרים לספק)
+            if (evDlg.open && evId === q.id) { evReturn = null; closeEvent(); }
+        } catch(err) { alert(err && err.code === 'permission-denied' ? 'אין הרשאה למחוק (ייתכן שצריך לעדכן את הגדרות האבטחה ב-Firebase).' : 'המחיקה נכשלה.'); if (b) { b.disabled = false; b.textContent = 'מחק'; } }
+    }
+    // תיבות סימון (שולם / מקדמה שולמה / הכנסתי ליומן) — נשמר מיד בשדה ev, השורה בטבלה מתעדכנת
+    async function setFlag(q, k, val, el){
+        const prev = q.ev ? Object.assign({}, q.ev) : undefined;
+        q.ev = Object.assign({}, q.ev || {}); if (val) q.ev[k] = true; else delete q.ev[k];
+        renderTable(); if (evDlg.open) renderEvent();
+        try { await fb.fs.updateDoc(fb.fs.doc(fb.db, 'tenants', slug, 'quotes', q.id), { ['ev.' + k]: val ? true : fb.fs.deleteField(), 'ev.at': fb.fs.serverTimestamp() }); }
+        catch(err) { q.ev = prev; renderTable(); if (evDlg.open) renderEvent(); alert(err && err.code === 'permission-denied' ? 'אין הרשאה לשמור (ייתכן שצריך לעדכן את הגדרות האבטחה ב-Firebase).' : 'השמירה נכשלה.'); }
+    }
+
+    /* ================= פרטי אירוע: כפתור אחד בשורה → חלון עם כל הפרטים, ועיפרון לעריכה =================
+       העריכה נשמרת בשדה ev בהצעה (טלפון, תאריך, שעות, מקום, מוזמנים, הערה פנימית) — ללוח הבקרה וליומן.
+       ההצעה שהלקוח רואה וההסכם החתום לא משתנים. טלפון הלקוח לא מופיע אצל הלקוח בשום מקום. */
+    const IC = {
+        pencil: '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.6a2.1 2.1 0 0 1 3 3L8.6 17.9 4 19.5l1.5-4.6L16.9 3.6zM14.8 5.7l3 3"/></svg>',
+        close: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7"/></svg>'
+    };
+    let evId = null, evEditing = false, evReturn = null;
+    const evDlg = $('ev-dlg');
+    $('ev-edit').innerHTML = IC.pencil; $('ev-close').innerHTML = IC.close;
+    const HE_D = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+    function dayName(ddmmyyyy){ const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(ddmmyyyy || '')); if (!m) return ''; const d = new Date(+m[3], +m[2] - 1, +m[1]); return isNaN(d) ? '' : 'יום ' + HE_D[d.getDay()]; }
+    function openEvent(id, from){
+        evId = id; evEditing = false; evReturn = from || null;
+        renderEvent();
+        if (!evDlg.open) { evDlg.showModal(); }
+        $('ev-edit').focus();
+    }
+    function closeEvent(){ evDlg.close(); }
+    evDlg.addEventListener('close', () => { evId = null; evEditing = false; if (evReturn && document.contains(evReturn)) evReturn.focus(); else { const b = document.querySelector(`#tbody .ev-open`); if (b) b.focus(); } evReturn = null; });
+    evDlg.addEventListener('click', e => { if (e.target === evDlg) closeEvent(); });   // לחיצה על הרקע סוגרת
+    $('ev-close').addEventListener('click', closeEvent);
+    $('ev-edit').addEventListener('click', () => { if (!canEditEvents) return; evEditing = !evEditing; renderEvent(); if (evEditing) $('ev_phone').focus(); });
+    $('ev-cancel').addEventListener('click', () => { evEditing = false; renderEvent(); $('ev-edit').focus(); });
+    function renderEvent(){
+        const q = QUOTES.find(x => x.id === evId); if (!q) { if (evDlg.open) closeEvent(); return; }
+        const v = Core.eventView(q), signed = q.status === 'signed', ph = Core.waPhone(v.clientPhone);
+        const bal = (Number(q.price) || 0) - (Number(q.deposit) || 0);
+        $('ev-title').textContent = q.clientName || 'אירוע';
+        $('ev-sub').innerHTML = `${esc(q.eventType || 'אירוע')}${v.date ? ` · <span dir="ltr">${esc(v.date)}</span>` : ''} &nbsp;${signed ? '<span class="pill signed">נחתם</span>' : '<span class="pill pending">ממתין</span>'}`;
+        $('ev-edit').hidden = !canEditEvents;
+        $('ev-edit').classList.toggle('on', evEditing);
+        $('ev-edit').setAttribute('aria-pressed', String(evEditing));
+        $('ev-edit').setAttribute('aria-label', evEditing ? 'סיום עריכה' : 'עריכת פרטי האירוע');
+        $('ev-view').hidden = evEditing; $('ev-form').hidden = !evEditing;
+        if (evEditing) {
+            $('ev_phone').value = v.clientPhone || ''; $('ev_date').value = v.date || ''; $('ev_start').value = v.startTime || ''; $('ev_end').value = v.endTime || '';
+            $('ev_loc').value = v.location || ''; $('ev_guests').value = v.guests || ''; $('ev_note').value = v.evNote || ''; $('ev-msg').textContent = '';
+            $('ev_type').value = v.eventType || ''; $('ev_pkg').value = serviceLabel(v) || ''; $('ev_price').value = v.price || v.price === 0 ? v.price : '';
+            $('ev_dep').value = v.deposit || v.deposit === 0 ? v.deposit : ''; $('ev_cnotes').value = v.notes || '';
+            return;
+        }
+        const row = (k, val) => `<div class="ir"><dt>${k}</dt><dd>${val}</dd></div>`;
+        const none = t => `<span class="ir-empty">${t}</span>`;
+        const mins = durationMinutes(v.startTime, v.endTime), hrs = mins ? (mins % 60 ? `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')} שעות` : ({ 1: 'שעה', 2: 'שעתיים' })[mins / 60] || `${mins / 60} שעות`) : '';
+        const hours = v.startTime ? `<span><span dir="ltr">${esc(v.startTime)}${v.endTime ? '–' + esc(v.endTime) : ''}</span>${hrs ? ' · ' + hrs : ''}</span>` : none('לא הוזן');
+        const price = Number(v.price) || 0, dep = Number(v.deposit) || 0;
+        const chk = (k, on, onTxt, offTxt) => `<label class="ev-chk${on ? ' on' : ''}"><input type="checkbox" data-flag="${k}"${on ? ' checked' : ''}${canEditEvents ? '' : ' disabled'}><span>${on ? onTxt : offTxt}</span></label>`;
+        const phone = v.clientPhone ? `<span><a href="tel:${esc(v.clientPhone)}" dir="ltr">${esc(v.clientPhone)}</a>${ph ? ` · <a href="https://wa.me/${ph}" target="_blank" rel="noopener">וואטסאפ</a>` : ''}</span>`
+            : none('לא הוזן' + (canEditEvents ? ' · אפשר להוסיף בעיפרון ✎ למעלה' : ''));
+        const edited = q.ev && Object.keys(q.ev).some(k => !['at', 'paid', 'depositPaid', 'inCal'].includes(k));
+        const g = AppExtras && AppExtras.googleLink ? AppExtras.googleLink(v) : '';
+        $('ev-view').innerHTML = `<div class="ev-paid${v.paid ? ' on' : ''}">${chk('paid', v.paid, '✅ האירוע שולם', 'סמנו כשהאירוע שולם')}</div>
+            <dl class="ev-list">
+              ${row('📞 טלפון הלקוח', phone)}
+              ${row('🎉 סוג האירוע', v.eventType ? esc(v.eventType) : none('—'))}
+              ${row('📅 תאריך', v.date ? `<span><span dir="ltr">${esc(v.date)}</span>${dayName(v.date) ? ' · ' + dayName(v.date) : ''}</span>` : none('לא הוזן'))}
+              ${row('🕒 שעות', hours)}
+              ${row('📍 מיקום', v.location ? esc(v.location) : none('לא הוזן'))}
+              ${row('👥 מוזמנים', v.guests ? esc(v.guests) : none('—'))}
+              ${row('📦 חבילה', esc(serviceLabel(v)) || '—')}
+              ${row('💰 מחיר', `<b>${Core.money(price)}</b>`)}
+              ${row('💵 מקדמה', `<span>${Core.money(dep)} · ${chk('depositPaid', v.depositPaid, 'שולמה', 'לא שולמה')}</span>`)}
+              ${row('🧾 יתרה לגבייה', v.paid ? '<span class="ok-t">₪0 · הכול שולם</span>' : Core.money(Math.max(0, price - dep)))}
+              ${row('📌 הכנסתי את האירוע', chk('inCal', v.inCal, 'כן ✓', 'עדיין לא'))}
+              ${row('📝 הערות הלקוח', v.notes ? esc(v.notes) : none('אין'))}
+              ${row('🗒 ההערות שלי', v.evNote ? esc(v.evNote) : none('אין'))}
+            </dl>
+            ${edited ? `<p class="hint ev-edited">✎ הפרטים עודכנו · ההצעה ${signed ? 'וההסכם החתום' : 'שנשלחה ללקוח'} לא השתנו</p>` : ''}
+            <div class="ev-foot">
+              ${g ? `<a class="btn" id="ev-gcal" href="${esc(g)}" target="_blank" rel="noopener">📅 יומן Google</a>` : ''}
+              ${v.location ? `<a class="btn" href="https://waze.com/ul?q=${encodeURIComponent(v.location)}&navigate=yes" target="_blank" rel="noopener">🚗 Waze</a>` : ''}
+              <button type="button" class="btn" id="ev-close2">סגירה</button>
+            </div>`;
+        $('ev-view').querySelectorAll('input[data-flag]').forEach(c => c.addEventListener('change', () => setFlag(q, c.dataset.flag, c.checked)));
+        $('ev-close2').addEventListener('click', closeEvent);
+        if ($('ev-gcal')) $('ev-gcal').addEventListener('click', () => { if (!v.inCal && canEditEvents) setFlag(q, 'inCal', true); });
+    }
+    ['ev_date', 'ev_start', 'ev_end'].forEach(id => $(id).addEventListener('input', e => {   // הקלדה נוחה בטלפון: לוכסנים ונקודתיים לבד
+        const el = e.target, d = el.value.replace(/\D/g, '');
+        el.value = id === 'ev_date' ? [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join('/') : (d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2, 4) : d);
+    }));
+    $('ev-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const q = QUOTES.find(x => x.id === evId); if (!q) return;
+        const msg = $('ev-msg'), val = id => Core.clean($(id).value.trim());
+        const num = id => { const x = String($(id).value).replace(/[^\d.]/g, ''); return x === '' ? 0 : Math.round(Number(x) * 100) / 100; };
+        const next = { clientPhone: val('ev_phone').slice(0, 40), date: val('ev_date'), startTime: val('ev_start'), endTime: val('ev_end'),
+                       location: val('ev_loc').slice(0, 300), guests: $('ev_guests').value.replace(/\D/g, '').slice(0, 6), note: val('ev_note').slice(0, 1000),
+                       eventType: val('ev_type').slice(0, 120), pkg: val('ev_pkg').slice(0, 200), price: num('ev_price'), deposit: num('ev_dep'), notes: val('ev_cnotes').slice(0, 2000) };
+        const bad = (id, t) => { msg.textContent = t; msg.className = 'hint warn'; $(id).focus(); };
+        if (next.clientPhone && !/^[\d+\-() ]{7,20}$/.test(next.clientPhone)) return bad('ev_phone', 'מספר הטלפון לא תקין.');
+        if (next.date) { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(next.date), d = m && new Date(+m[3], +m[2] - 1, +m[1]);
+            if (!d || d.getDate() !== +m[1] || d.getMonth() !== +m[2] - 1) return bad('ev_date', 'תאריך לא תקין — DD/MM/YYYY.'); }
+        else return bad('ev_date', 'צריך תאריך לאירוע.');
+        if (next.price > 10000000 || next.deposit > 10000000) return bad('ev_price', 'סכום לא תקין.');
+        if (next.deposit > next.price) return bad('ev_dep', 'המקדמה גדולה מהמחיר.');
+        const tm = s => !s || /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+        if (!tm(next.startTime)) return bad('ev_start', 'שעה לא תקינה — HH:MM.');
+        if (!tm(next.endTime)) return bad('ev_end', 'שעה לא תקינה — HH:MM.');
+        // נשמר רק מה ששונה מההצעה המקורית
+        const ev = {};
+        Core.EV_FIELDS.forEach(k => {
+            if (k === 'price' || k === 'deposit') { if (next[k] !== (Number(q[k]) || 0)) ev[k] = next[k]; return; }
+            const orig = k === 'note' ? '' : k === 'pkg' ? serviceLabel(q) : String(q[k] == null ? '' : q[k]);
+            if (next[k] !== orig) ev[k] = next[k];
+        });
+        Core.EV_FLAGS.forEach(k => { if (q.ev && q.ev[k] === true) ev[k] = true; });   // תיבות הסימון נשמרות
+        const b = $('ev-save'); b.disabled = true; msg.className = 'hint'; msg.textContent = 'שומר…';
+        try {
+            await fb.fs.updateDoc(fb.fs.doc(fb.db, 'tenants', slug, 'quotes', q.id), { ev: Object.keys(ev).length ? Object.assign(ev, { at: fb.fs.serverTimestamp() }) : fb.fs.deleteField() });
+            q.ev = Object.keys(ev).length ? ev : undefined;   // מיד במסך; המאזין יעדכן גם את at
+            evEditing = false; renderEvent(); $('ev-edit').focus();
+        } catch(err) {
+            msg.className = 'hint warn';
+            msg.textContent = err.code === 'permission-denied' ? 'אין הרשאה לשמור. אם זה חוזר — פנו לתמיכה (ייתכן שצריך לעדכן את הגדרות האבטחה).' : 'השמירה נכשלה (' + (err.code || err.message) + ').';
+        }
+        b.disabled = false;
+    });
+
     $('fileUploadInput').addEventListener('change', async e => {
         const file = e.target.files[0]; e.target.value = '';
         const id = pendingUploadId; pendingUploadId = null;

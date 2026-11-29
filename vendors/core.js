@@ -60,12 +60,16 @@
         f.authMod.onAuthStateChanged(f.auth, cb);
     }
 
+    // הגבלת זמן לבקשה חיצונית: אחרי ms מוותרים (ולא נתקעים). בדפדפן ישן בלי AbortSignal.timeout — בלי הגבלה
+    const timeout = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+    // מבטיח שהבטחה לא תחכה יותר מ-ms (בשביל ניסיון חוזר מהיר ברשת תקועה)
+    const within = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'deadline-exceeded' })), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
     // לאיזה ספק שייך המשתמש (לפי vendorIndex/{email})
     // ניסיון חוזר בתקלת רשת (לא בחסימת הרשאות) — כדי שאינטרנט איטי לא ייראה כמו "לא רשום"
-    async function withRetry(fn, tries){
+    async function withRetry(fn, tries, ms){
         let last;
         for (let i = 0; i < (tries || 4); i++) {
-            try { return await fn(); }
+            try { return await within(Promise.resolve().then(fn), ms || 10000); }   // ניסיון שנתקע (ברירת מחדל 10 שניות) — מנסים שוב
             catch(e) { last = e; if (e && (e.code === 'permission-denied' || isQuota(e))) throw e; await new Promise(r => setTimeout(r, 700 * (i + 1))); }
         }
         throw last;
@@ -92,12 +96,18 @@
     const hasPdf = d => !!(d && (d.hasPdf || d.pdfData));
     async function getPdf(path, d){
         if (d && d.pdfData && !d.hasPdf) return d.pdfData;
-        const f = await fb(), s = await withRetry(() => f.fs.getDoc(f.fs.doc(f.db, path + '/pdf/file')));
-        return s.exists() ? s.data().pdfData : null;
+        const f = await fb(), s = await withRetry(() => f.fs.getDoc(f.fs.doc(f.db, path + '/pdf/file')), 4, 45000);   // קובץ PDF גדול — יותר זמן לכל ניסיון
+        return s.exists() ? pdfB64(s.data()) : null;
     }
+    // הקובץ נשמר כבינארי דחוס (pdfBin, Bytes) — רבע פחות מקום מ-base64. קבצים ישנים: pdfData (טקסט base64)
+    const pdfB64 = d => !d ? null : d.pdfBin && d.pdfBin.toBase64 ? d.pdfBin.toBase64() : (d.pdfData || null);
     async function putPdf(path, pdfData, noFallback){
         const f = await fb();
-        try { await f.fs.setDoc(f.fs.doc(f.db, path + '/pdf/file'), { pdfData, at: f.fs.serverTimestamp() }); }
+        const fileRef = f.fs.doc(f.db, path + '/pdf/file');
+        try {
+            try { await f.fs.setDoc(fileRef, { pdfBin: f.fs.Bytes.fromBase64String(pdfData), at: f.fs.serverTimestamp() }); }
+            catch(e0) { if (!(e0 && e0.code === 'permission-denied')) throw e0; await f.fs.setDoc(fileRef, { pdfData, at: f.fs.serverTimestamp() }); }   // כללים ישנים: טקסט כמו קודם
+        }
         catch(e) {
             // כללים ישנים (לפני ההדבקה ב-Firebase): שומרים כמו קודם, בתוך המסמך
             if (noFallback || !(e && e.code === 'permission-denied')) throw e;
@@ -234,6 +244,37 @@
     const lines = (arr, pick) => (arr || []).map(x => pick(x).map(v => typeof v === 'number' ? v : cleanItem(v)).join('^')).join('~');
     // חבילה: שם^שעות^שורת פתיחה^מה כלול (מופרד ב-~)
     const encodePkg = p => p ? [cleanItem(p.label), Number(p.hours) || 0, cleanItem(p.lead || ''), (p.items || []).map(cleanItem).join('~')].join('^') : '';
+    /* מעקב צפיות: כמה פעמים הקישור נפתח (views) ומתי לאחרונה (lastViewedAt) — נכתב מדף ההצעה של הלקוח */
+    function ago(d){
+        const m = Math.round((Date.now() - d.getTime()) / 60000);
+        if (m < 1) return 'עכשיו';
+        if (m < 60) return m === 1 ? 'לפני דקה' : `לפני ${m} דק׳`;
+        const h = Math.round(m / 60); if (h < 24) return h === 1 ? 'לפני שעה' : h === 2 ? 'לפני שעתיים' : `לפני ${h} שעות`;
+        const dd = Math.round(h / 24); if (dd < 7) return dd === 1 ? 'אתמול' : `לפני ${dd} ימים`;
+        return fmtDate(d);
+    }
+    function viewsInfo(q){
+        const n = Number(q && q.views) || 0, at = q && q.lastViewedAt && q.lastViewedAt.toDate ? q.lastViewedAt.toDate() : null;
+        if (!n) return { n: 0, text: 'עוד לא נפתחה', short: 'לא נפתחה', html: '<span class="views none" title="הלקוח עוד לא פתח את הקישור">👁 עוד לא נפתחה</span>' };
+        const times = n === 1 ? 'פעם אחת' : n === 2 ? 'פעמיים' : `${n} פעמים`;
+        const when = at ? ago(at) : '', full = at ? fmtDateTime(at) : '';
+        const text = `נפתחה ${times}${when ? ' · לאחרונה ' + when : ''}`;
+        return { n, at, text, short: `👁 ${n}`, full,
+            html: `<span class="views${at && Date.now() - at < 3600000 ? ' hot' : ''}" title="${esc(full ? 'נפתחה לאחרונה ' + full : '')}">👁 ${esc(text)}</span>` };
+    }
+    /* פרטי האירוע לשימוש הספק (לוח בקרה, יומן): השינויים שהספק עורך נשמרים בשדה נפרד ev — ההצעה וההסכם החתום לא משתנים */
+    const EV_FIELDS = ['clientPhone', 'date', 'startTime', 'endTime', 'location', 'guests', 'note', 'eventType', 'pkg', 'price', 'deposit', 'notes'];
+    const EV_FLAGS = ['paid', 'depositPaid', 'inCal'];   // תיבות סימון: האירוע שולם, המקדמה שולמה, הכנסתי ליומן
+    function eventView(q){
+        const e = q && q.ev && typeof q.ev === 'object' ? q.ev : null;
+        if (!e) return q;
+        const o = Object.assign({}, q);
+        EV_FIELDS.forEach(k => { if (k in e && k !== 'note' && k !== 'pkg') o[k] = e[k]; });
+        if ('pkg' in e) o.pkgText = e.pkg;
+        EV_FLAGS.forEach(k => { o[k] = e[k] === true; });
+        o.evNote = e.note || '';
+        return o;
+    }
     function shareUrl(slug, q){
         const f = [clean(q.clientName), clean(q.eventType), clean(q.location), clean(q.date), clean(q.startTime), clean(q.endTime),
             q.guests || '', q.price || 0, q.deposit || 0, clean(q.notes), q.id, q.service || ''];
@@ -408,7 +449,7 @@
             'הודעה': `שלום! התמיכה הטכנית במערכת הצעות המחיר שלך מסתיימת ב-${fmtDate(until)} (נותרו ${st.left}). המערכת ממשיכה לעבוד כרגיל. כדי להמשיך לקבל תמיכה, שינויים ועדכונים — אפשר לחדש בכל רגע מולי בוואטסאפ ${c.phone}.`,
             'לחידוש בוואטסאפ': wa };
         if (cc.length) body._cc = cc.join(',');
-        try { await fetch('https://formsubmit.co/ajax/' + c.email, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }); }
+        try { await fetch('https://formsubmit.co/ajax/' + c.email, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: timeout(8000) }); }
         catch(e) { console.warn('reminder mail failed', e); }
         return true;
     }
@@ -440,7 +481,7 @@
                 + `לחידוש — וואטסאפ ${c.phone}.`,
             'לחידוש בוואטסאפ': wa };
         if (cc.length) body._cc = cc.join(',');
-        try { await fetch('https://formsubmit.co/ajax/' + c.email, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) }); }
+        try { await fetch('https://formsubmit.co/ajax/' + c.email, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: timeout(8000) }); }
         catch(e) { console.warn('license reminder mail failed', e); }
         return true;
     }
@@ -486,5 +527,5 @@
     }
     const clearUsageToken = () => { try { sessionStorage.removeItem('sb.mon'); } catch(e) {} };
 
-    window.Core = { cleanConfig, trialEnd, leftText, fmtDateTime, accessOver, startTrial, trialUsed, licenseReminderDue, licenseReminder, accessStatus, accessFields, licenseOf, isDynamic, usageToken, clearUsageToken, isQuota, QUOTA_MSG, openPdf, withRetry, hasPdf, getPdf, putPdf, migratePdf, deletePdf, singleSession, reminderDue, supportReminder, fb, bindWhatsApp, waPhone, waText, makeShortLink, shortUrl, resolveShortLink, deleteShortLink, isOwner, accountState, rememberEmail, rememberedEmail, forgetEmail, inAppBrowser, parseISO, toISO, fmtDate, addMonths, supportStatus, signIn, signOut, signOutQuiet, onAuth, tenantOf, vendorAccess, loadTenant, esc, b64UrlEncode, b64UrlDecode, signedMismatch, money, clean, shareUrl, GOOGLE_SVG, PF };
+    window.Core = { viewsInfo, eventView, EV_FIELDS, EV_FLAGS, cleanConfig, trialEnd, leftText, fmtDateTime, accessOver, startTrial, trialUsed, licenseReminderDue, licenseReminder, accessStatus, accessFields, licenseOf, isDynamic, usageToken, clearUsageToken, isQuota, QUOTA_MSG, openPdf, withRetry, timeout, hasPdf, getPdf, putPdf, migratePdf, deletePdf, singleSession, reminderDue, supportReminder, fb, bindWhatsApp, waPhone, waText, makeShortLink, shortUrl, resolveShortLink, deleteShortLink, isOwner, accountState, rememberEmail, rememberedEmail, forgetEmail, inAppBrowser, parseISO, toISO, fmtDate, addMonths, supportStatus, signIn, signOut, signOutQuiet, onAuth, tenantOf, vendorAccess, loadTenant, esc, b64UrlEncode, b64UrlDecode, signedMismatch, money, clean, shareUrl, GOOGLE_SVG, PF };
 })();

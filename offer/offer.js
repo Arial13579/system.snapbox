@@ -38,6 +38,17 @@
         } catch(e) { console.warn('promo check failed', e); }
     }
     const shortId = '#' + o.id.slice(-6).toUpperCase();
+    // מעקב צפיות (לוח הניהול): כמה פעמים הספק פתח את ההצעה ומתי לאחרונה. לא כשהבעלים עצמו פותח, ופעם אחת בכל לשונית.
+    (async () => {
+        try {
+            let last = ''; try { last = localStorage.getItem('sb.lastEmail') || ''; } catch(e) {}
+            if (last.toLowerCase() === String(PF.ownerEmail).toLowerCase() || /\/vendors\//.test(document.referrer || '')) return;
+            const key = 'sb.seen.' + o.id;
+            try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch(e) {}
+            const f = await Core.fb();
+            await f.fs.updateDoc(f.fs.doc(f.db, 'platformQuotes', o.id), { views: f.fs.increment(1), lastViewedAt: f.fs.serverTimestamp() });
+        } catch(e) { /* הצעה שנמחקה / כללים ישנים */ }
+    })();
     document.title = `הצעת מחיר ל-${o.vendorName} | Snap Box`;
 
     const FEATURES = [
@@ -169,7 +180,7 @@
         el.style.cssText = 'position:absolute;left:0;top:0;width:760px;visibility:visible;background:#fff;z-index:1;';
         if (document.fonts && document.fonts.ready) { try { await withTimeout(document.fonts.ready, 4000, null); } catch(e){} }
         await new Promise(r => setTimeout(r, 250));
-        let big; try { big = await withTimeout(html2canvas(el, { scale: 2, backgroundColor: '#fff', logging: false, width: 760, windowWidth: 760, x: 0, y: 0, scrollX: 0, scrollY: 0 }), 15000, null); }
+        let big; try { big = await withTimeout(html2canvas(el, { scale: 1.5, backgroundColor: '#fff', logging: false, width: 760, windowWidth: 760, x: 0, y: 0, scrollX: 0, scrollY: 0 }), 15000, null); }
         finally { el.style.cssText = ''; }
         if (!big || big.height < 40) throw new Error('empty');
         const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
@@ -177,7 +188,7 @@
         for (let y = 0, i = 0; y < big.height && i < 20; i++) {
             const h = Math.min(pp, big.height - y), c = document.createElement('canvas'); c.width = big.width; c.height = h;
             const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, h); x.drawImage(big, 0, y, big.width, h, 0, 0, big.width, h);
-            if (i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', .95), 'JPEG', M, M, uw, h / ppm); y += h;
+            if (i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', .8), 'JPEG', M, M, uw, h / ppm); y += h;
         }
         const blob = pdf.output('blob'); if (!blob || blob.size < 12000) throw new Error('blank'); return blob;
     }
@@ -191,7 +202,10 @@
             if (pdfBlob && pdfBlob.size <= 700 * 1024) {
                 const d = await blobToB64(pdfBlob);
                 // PDF במסמך נפרד (הרשימות נטענות מהר); אם הכללים עוד ישנים — כמו קודם, בתוך ההצעה
-                try { await withTimeout(f.fs.setDoc(f.fs.doc(f.db, 'platformQuotes', o.id, 'pdf', 'file'), { pdfData: d, at: f.fs.serverTimestamp() }).then(() => f.fs.updateDoc(ref, { hasPdf: true })), 15000, null); }
+                // נשמר כבינארי (Bytes) — רבע פחות מקום מטקסט base64; כללים ישנים — כטקסט כמו קודם
+                const fileRef = f.fs.doc(f.db, 'platformQuotes', o.id, 'pdf', 'file');
+                const put = v => withTimeout(f.fs.setDoc(fileRef, { ...v, at: f.fs.serverTimestamp() }), 15000, null);
+                try { await put({ pdfBin: f.fs.Bytes.fromUint8Array(new Uint8Array(await pdfBlob.arrayBuffer())) }).catch(() => put({ pdfData: d })); await withTimeout(f.fs.updateDoc(ref, { hasPdf: true }), 12000, null); }
                 catch(e2) { await withTimeout(f.fs.updateDoc(ref, { pdfData: d }), 12000, null); }
             }
         } catch(e) { console.warn('save failed', e); }
@@ -227,5 +241,21 @@
         $('sign-controls').innerHTML = pdf && mailed
             ? `<div class="done" role="status">ההצעה נחתמה — ברוכים הבאים! 🎉<span>ה-PDF ירד אליכם, ונחזור אליכם בהקדם להמשך התהליך.</span></div>`
             : `<div class="warnbox" role="alert"><p>${pdf ? '✓ ה-PDF ירד למכשיר.' : '⚠️ יצירת ה-PDF נכשלה.'}</p><p>${mailed ? '✓ האישור נשלח.' : '⚠️ השליחה לא הושלמה.'}</p><p>אפשר לשלוח לנו הודעה: <a href="https://wa.me/${esc(CT.whatsapp)}">${esc(CT.phone)}</a></p></div>`;
+        if (pdf && mailed) addBitBox();
     });
+    // אחרי החתימה: המספר של Snap Box להעברת התשלום בביט, עם כפתור העתקה
+    function addBitBox(){
+        const digits = String(CT.bitPhone || CT.phone || '').replace(/[^\d]/g, '').replace(/^972/, '0'); if (digits.length < 9) return;
+        const amt = o.deposit > 0 ? o.deposit : o.total;
+        $('sign-controls').insertAdjacentHTML('beforeend', `<div class="bitbox" role="group" aria-label="תשלום בביט">
+            <div class="bit-h"><span class="bit-logo" aria-hidden="true">bit</span><div><b>${o.deposit > 0 ? 'תשלום המקדמה' : 'התשלום'} בביט · ${money(amt)}</b><small>להעברה ל-Snap Box</small></div></div>
+            <div class="bit-row"><span class="bit-num" id="bit-num" dir="ltr">${esc(digits)}</span><button type="button" class="btn bit-copy" id="bit-copy">העתקת המספר</button></div>
+            <p class="bit-tip">פותחים את ביט ← "העברה" ← מדביקים את המספר ← ${money(amt)}</p></div>`);
+        $('bit-copy').addEventListener('click', async e => {
+            const b = e.currentTarget; let ok = false;
+            try { await navigator.clipboard.writeText(digits); ok = true; } catch(err) {
+                try { const t = document.createElement('textarea'); t.value = digits; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch(e2) {} }
+            b.textContent = ok ? '✓ הועתק' : 'סמנו והעתיקו'; setTimeout(() => { b.textContent = 'העתקת המספר'; }, 2500);
+        });
+    }
 })();

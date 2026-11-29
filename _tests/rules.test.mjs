@@ -1,5 +1,5 @@
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, serverTimestamp, increment, Timestamp, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, serverTimestamp, increment, Timestamp, writeBatch, Bytes, deleteField } from 'firebase/firestore';
 import fs from 'fs';
 const env = await initializeTestEnvironment({ projectId: 'check-b2a66', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 } });
 const as = (email, verified = true) => env.authenticatedContext(email, { email, email_verified: verified }).firestore();
@@ -51,7 +51,7 @@ await ok('owner suspends noa', updateDoc(doc(owner, 'tenants/noa'), { active: fa
 await no('suspended noa cannot read quotes', getDocs(collection(noa, 'tenants/noa/quotes')));
 await ok('owner still reads noa quotes', getDocs(collection(owner, 'tenants/noa/quotes')));
 await ok('owner reactivates noa', updateDoc(doc(owner, 'tenants/noa'), { active: true }));
-await (async () => { const s = (await getDoc(doc(owner, 'tenants/noa/quotes/q1'))).data() || {}; if (s.status === 'signed') { await no('vendor cannot delete a signed quote', deleteDoc(doc(noa, 'tenants/noa/quotes/q1'))); await ok('owner deletes a signed quote', deleteDoc(doc(owner, 'tenants/noa/quotes/q1'))); } else await ok('noa deletes a pending quote after reactivation', deleteDoc(doc(noa, 'tenants/noa/quotes/q1'))); })();
+await (async () => { const s = (await getDoc(doc(owner, 'tenants/noa/quotes/q1'))).data() || {}; if (s.status === 'signed') { await ok('owner deletes a signed quote', deleteDoc(doc(owner, 'tenants/noa/quotes/q1'))); } else await ok('noa deletes a pending quote after reactivation', deleteDoc(doc(noa, 'tenants/noa/quotes/q1'))); })();
 
 console.log('Legacy CHECK system (unchanged behaviour)');
 await ok('owner creates check quote', setDoc(doc(owner, 'check_quotes/c1'), { status: 'pending' }));
@@ -256,8 +256,12 @@ await no('anon cannot mark hasPdf + change price', updateDoc(doc(anon, 'tenants/
 await no('anon cannot read the pdf', getDoc(doc(anon, 'tenants/noa/quotes/pq1/pdf/file')));
 await no('other vendor cannot read the pdf', getDoc(doc(yossi, 'tenants/noa/quotes/pq1/pdf/file')));
 await ok('vendor reads the pdf', getDoc(doc(noa, 'tenants/noa/quotes/pq1/pdf/file')));
-await no('vendor cannot replace the signed pdf', setDoc(doc(noa, 'tenants/noa/quotes/pq1/pdf/file'), { ...pdfDoc, pdfData: 'JVBERi0y' }));
-await no('vendor cannot delete the signed pdf', deleteDoc(doc(noa, 'tenants/noa/quotes/pq1/pdf/file')));
+await no('vendor cannot replace the pdf (owner only)', setDoc(doc(noa, 'tenants/noa/quotes/pq1/pdf/file'), { ...pdfDoc, pdfData: 'JVBERi0y' }));
+await no('vendor cannot delete the pdf while the quote exists', deleteDoc(doc(noa, 'tenants/noa/quotes/pq1/pdf/file')));
+await no('vendor cannot replace pdf with a huge file', setDoc(doc(noa, 'tenants/noa/quotes/pq1/pdf/file'), { pdfData: 'x'.repeat(1000001), at: serverTimestamp() }));
+await no('other vendor cannot replace the pdf', setDoc(doc(yossi, 'tenants/noa/quotes/pq1/pdf/file'), pdfDoc));
+await no('anon still cannot replace the pdf', setDoc(doc(anon, 'tenants/noa/quotes/pq1/pdf/file'), pdfDoc));
+await no('other vendor cannot delete the pdf', deleteDoc(doc(yossi, 'tenants/noa/quotes/pq1/pdf/file')));
 await no('anon cannot add in-doc pdfData once the file exists', updateDoc(doc(anon, 'tenants/noa/quotes/pq1'), { pdfData: 'JVBERi0z' }));
 await no('vendor cannot add in-doc pdfData once the file exists', updateDoc(doc(noa, 'tenants/noa/quotes/pq1'), { pdfData: 'JVBERi0z' }));
 await ok('owner replaces the pdf', setDoc(doc(owner, 'tenants/noa/quotes/pq1/pdf/file'), { ...pdfDoc, pdfData: 'JVBERi0y' }));
@@ -370,7 +374,22 @@ await no('anon cannot add in-doc pdf an hour after signing', updateDoc(doc(anon,
 await ok('vendor can attach a missing pdf once', setDoc(doc(noa, 'tenants/noa/quotes/sec1/pdf/file'), pdfDoc));
 await ok('vendor marks it', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { hasPdf: true }));
 await no('vendor cannot replace it afterwards', setDoc(doc(noa, 'tenants/noa/quotes/sec1/pdf/file'), { ...pdfDoc, pdfData: 'JVBERi0z' }));
+await no('vendor still cannot change the signed price', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { price: 1 }));
+await no('vendor cannot un-sign', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { status: 'pending' }));
+await no('other vendor cannot delete it', deleteDoc(doc(yossi, 'tenants/noa/quotes/sec1')));
+await no('anon cannot delete it', deleteDoc(doc(anon, 'tenants/noa/quotes/sec1')));
+// 2026-11-16: הסכם חתום — הספק רק מסתיר, נשמר. רק הבעלים מוחק/משחזר
 await no('vendor cannot delete a signed quote', deleteDoc(doc(noa, 'tenants/noa/quotes/sec1')));
+await no('vendor cannot delete its pdf while the quote exists', deleteDoc(doc(noa, 'tenants/noa/quotes/sec1/pdf/file')));
+await no('vendor cannot hide with a fake time', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { hidden: true, hiddenAt: Timestamp.fromMillis(1), hiddenBy: 'noa@gmail.com' }));
+await no('vendor cannot hide + change price', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { hidden: true, hiddenAt: serverTimestamp(), hiddenBy: 'noa@gmail.com', price: 1 }));
+await no('vendor cannot hide as someone else', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { hidden: true, hiddenAt: serverTimestamp(), hiddenBy: 'x@gmail.com' }));
+await no('other vendor cannot hide it', updateDoc(doc(yossi, 'tenants/noa/quotes/sec1'), { hidden: true, hiddenAt: serverTimestamp(), hiddenBy: 'yossi@gmail.com' }));
+await ok('vendor hides a signed quote', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { hidden: true, hiddenAt: serverTimestamp(), hiddenBy: 'noa@gmail.com' }));
+await no('vendor cannot un-hide', updateDoc(doc(noa, 'tenants/noa/quotes/sec1'), { hidden: false }));
+await ok('owner restores it', updateDoc(doc(owner, 'tenants/noa/quotes/sec1'), { hidden: deleteField(), hiddenAt: deleteField(), hiddenBy: deleteField() }));
+await ok('owner deletes the signed quote', deleteDoc(doc(owner, 'tenants/noa/quotes/sec1')));
+await ok('owner deletes its pdf', deleteDoc(doc(owner, 'tenants/noa/quotes/sec1/pdf/file')));
 await no('consent cannot be backdated', setDoc(doc(noa, 'tenants/noa/consents/noa@gmail.com|v9'), { email: 'noa@gmail.com', version: 'v9', acceptedAt: Timestamp.fromMillis(1), userAgent: 'UA' }));
 await no('package delete marker cannot carry big data', setDoc(doc(noa, 'tenants/noa/packages/big'), { deleted: true, desc: 'x'.repeat(400), updatedAt: serverTimestamp() }));
 await ok('package delete marker', setDoc(doc(noa, 'tenants/noa/packages/big'), { deleted: true, updatedAt: serverTimestamp() }));
@@ -435,6 +454,66 @@ await no('vendor cannot write prefs of another email', setDoc(doc(noa, 'tenants/
 await no('prefs with extra field rejected', setDoc(doc(noa, 'tenants/noa/prefs/noa@gmail.com'), { welcomeSeen: true, updatedAt: serverTimestamp(), admin: true }));
 await no('other vendor cannot read prefs', getDoc(doc(yossi, 'tenants/noa/prefs/noa@gmail.com')));
 await no('vendor cannot list prefs', getDocs(collection(noa, 'tenants/noa/prefs')));
+
+console.log('Event details (ev) — vendor edits for own use, contract untouched');
+await setDoc(doc(owner, 'tenants/evt'), { admins: ['noa@gmail.com'], active: true, name: 'Ev' });
+await setDoc(doc(owner, 'tenants/evt/quotes/s1'), { clientName: 'A', price: 5000, deposit: 1000, date: '01/02/2027', status: 'signed', signedAt: serverTimestamp() });
+await setDoc(doc(owner, 'tenants/evt/quotes/p1'), { clientName: 'B', price: 3000, date: '05/03/2027', status: 'pending' });
+await ok('vendor edits event details on signed quote', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { ev: { clientPhone: '050-1234567', date: '02/02/2027', startTime: '20:00', location: 'X', guests: '250', note: 'n', at: serverTimestamp() } }));
+await ok('vendor edits event details on pending quote', updateDoc(doc(noa, 'tenants/evt/quotes/p1'), { ev: { clientPhone: '052-1111111', at: serverTimestamp() } }));
+await no('vendor cannot change price together with ev', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { price: 1, ev: { note: 'x', at: serverTimestamp() } }));
+await no('vendor cannot change the contract date directly', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { date: '09/09/2027' }));
+await no('ev with unknown field rejected', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { ev: { status: 'signed', at: serverTimestamp() } }));
+await no('ev with huge note rejected', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { ev: { note: 'x'.repeat(1200), at: serverTimestamp() } }));
+await no('ev with backdated time rejected', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { ev: { note: 'x', at: new Date('2020-01-01') } }));
+await no('other vendor cannot edit event details', updateDoc(doc(yossi, 'tenants/evt/quotes/s1'), { ev: { note: 'x', at: serverTimestamp() } }));
+await no('anon cannot edit event details', updateDoc(doc(anon, 'tenants/evt/quotes/s1'), { ev: { note: 'x', at: serverTimestamp() } }));
+await setDoc(doc(owner, 'tenants/evt'), { admins: ['noa@gmail.com'], active: true, name: 'Ev', limited: true });
+await no('limited vendor cannot edit event details', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { ev: { note: 'y', at: serverTimestamp() } }));
+await ok('owner edits event details', updateDoc(doc(owner, 'tenants/evt/quotes/s1'), { ev: { note: 'o' } }));
+
+console.log('Event details v2 — every field + paid toggles');
+await setDoc(doc(owner, 'tenants/evt'), { admins: ['noa@gmail.com'], active: true, name: 'Ev' });
+await ok('vendor edits price/deposit/type/pkg/notes in ev', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { ev: { eventType: 'חינה', pkg: 'פרימיום', price: 4500, deposit: 1000, notes: 'n', at: serverTimestamp() } }));
+await ok('vendor marks paid + deposit paid + in calendar', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { 'ev.paid': true, 'ev.depositPaid': true, 'ev.inCal': true, 'ev.at': serverTimestamp() }));
+await no('paid must be bool', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { 'ev.paid': 'yes', 'ev.at': serverTimestamp() }));
+await no('price must be a number', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { 'ev.price': '1', 'ev.at': serverTimestamp() }));
+await no('negative deposit rejected', updateDoc(doc(noa, 'tenants/evt/quotes/s1'), { 'ev.deposit': -1, 'ev.at': serverTimestamp() }));
+await no('other vendor cannot mark paid', updateDoc(doc(yossi, 'tenants/evt/quotes/s1'), { 'ev.paid': false, 'ev.at': serverTimestamp() }));
+// 2026-11-16: הספק מעלה קובץ רק להצעה חתומה (שלא "יתפוס" את המקום של ה-PDF שהלקוח חותם)
+await no('vendor cannot upload a file to a pending quote', setDoc(doc(noa, 'tenants/evt/quotes/p1/pdf/file'), { pdfData: 'JVBERi0x', at: serverTimestamp() }));
+await no('vendor cannot mark hasPdf on a pending quote', updateDoc(doc(noa, 'tenants/evt/quotes/p1'), { hasPdf: true }));
+await no('vendor cannot sneak price with hasPdf', updateDoc(doc(noa, 'tenants/evt/quotes/p1'), { hasPdf: true, price: 1 }));
+
+console.log('PDF as binary (Bytes)');
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'tenants/evt/quotes/b1'), { status: 'signed', signedAt: new Date(), price: 1 }));
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'tenants/evt/quotes/b2'), { status: 'signed', signedAt: new Date(), price: 1 }));
+await no('pdf cannot have both pdfBin and pdfData', setDoc(doc(noa, 'tenants/evt/quotes/b1/pdf/file'), { pdfBin: Bytes.fromUint8Array(new Uint8Array([37, 80, 68, 70])), pdfData: 'JVBERi0x', at: serverTimestamp() }));
+await no('pdfBin must be bytes', setDoc(doc(noa, 'tenants/evt/quotes/b1/pdf/file'), { pdfBin: 'JVBERi0x', at: serverTimestamp() }));
+await ok('vendor uploads a binary pdf to a signed quote', setDoc(doc(noa, 'tenants/evt/quotes/b1/pdf/file'), { pdfBin: Bytes.fromUint8Array(new Uint8Array([37, 80, 68, 70])), at: serverTimestamp() }));
+await ok('vendor marks hasPdf on a signed quote', updateDoc(doc(noa, 'tenants/evt/quotes/b1'), { hasPdf: true }));
+await ok('customer uploads a binary pdf right after signing', setDoc(doc(anon, 'tenants/evt/quotes/b2/pdf/file'), { pdfBin: Bytes.fromUint8Array(new Uint8Array(200000)), at: serverTimestamp() }));
+await no('vendor cannot replace the binary pdf', setDoc(doc(noa, 'tenants/evt/quotes/b2/pdf/file'), { pdfBin: Bytes.fromUint8Array(new Uint8Array([1])), at: serverTimestamp() }));
+
+console.log('Views — anonymous open counter');
+await setDoc(doc(owner, 'tenants/vw'), { admins: ['noa@gmail.com'], active: true, name: 'Vw' });
+await setDoc(doc(owner, 'tenants/vw/quotes/v1'), { clientName: 'A', price: 5000, status: 'pending' });
+await ok('anon counts a view', updateDoc(doc(anon, 'tenants/vw/quotes/v1'), { views: increment(1), lastViewedAt: serverTimestamp() }));
+await no('anon cannot count again within 20s', updateDoc(doc(anon, 'tenants/vw/quotes/v1'), { views: increment(1), lastViewedAt: serverTimestamp() }));
+await setDoc(doc(owner, 'tenants/vw/quotes/v2'), { clientName: 'B', price: 1, status: 'pending' });
+await no('anon cannot set views to 100', updateDoc(doc(anon, 'tenants/vw/quotes/v2'), { views: 100, lastViewedAt: serverTimestamp() }));
+await no('anon cannot backdate lastViewedAt', updateDoc(doc(anon, 'tenants/vw/quotes/v2'), { views: increment(1), lastViewedAt: new Date('2020-01-01') }));
+await no('anon cannot change price with a view', updateDoc(doc(anon, 'tenants/vw/quotes/v2'), { views: increment(1), lastViewedAt: serverTimestamp(), price: 0 }));
+await setDoc(doc(owner, 'platformQuotes/vw1'), { vendorName: 'V', total: 400, status: 'pending' });
+await ok('anon counts a view on platform quote', updateDoc(doc(anon, 'platformQuotes/vw1'), { views: increment(1), lastViewedAt: serverTimestamp() }));
+await no('anon cannot change total on platform quote', updateDoc(doc(anon, 'platformQuotes/vw1'), { total: 1 }));
+
+console.log('ownerBooks — owner only');
+await ok('owner adds expense', setDoc(doc(owner, 'ownerBooks/b1'), { type: 'out', date: '2026-11-13', amount: 250, label: 'פרסום', category: 'פרסום', createdAt: serverTimestamp() }));
+await no('owner book with bad type rejected', setDoc(doc(owner, 'ownerBooks/b2'), { type: 'x', date: '2026-11-13', amount: 1, label: 'a', category: 'a', createdAt: serverTimestamp() }));
+await no('vendor cannot read owner books', getDocs(collection(noa, 'ownerBooks')));
+await no('anon cannot write owner books', setDoc(doc(anon, 'ownerBooks/b3'), { type: 'in', date: '2026-11-13', amount: 1, label: 'a', category: 'a', createdAt: serverTimestamp() }));
+await ok('owner deletes book row', deleteDoc(doc(owner, 'ownerBooks/b1')));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();
